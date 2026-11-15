@@ -1,5 +1,6 @@
 import type { DataErrorSignature, GameSeatConnection } from '@ports';
 import { gameNotFound } from '@application/composable/game-session/access/game-not-found';
+import { enqueue } from '@application/composable/game-session/session/enqueue';
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
 import { loadAuthoritativeGame } from '@application/composable/game-session/session/load-authoritative-game';
 import { requireRegisteredSeat } from '@application/composable/game-session/access/require-registered-seat';
@@ -24,20 +25,30 @@ const sendGameSnapshot = async (
     return access;
   }
 
-  const authoritative = await loadAuthoritativeGame(
+  // The load waits on the game queue, as a watcher's resync does, so it cannot
+  // land between a choice and the bot turns that follow it and show the seat a
+  // state the stream is about to move past.
+  const sent: DataErrorSignature<void> = await enqueue(
     store,
     connection.gameId,
-    access.data.gameMode,
-  );
-  if (authoritative === undefined) {
-    const missing = gameNotFound();
-    return missing;
-  }
+    async (): Promise<DataErrorSignature<void>> => {
+      const authoritative = await loadAuthoritativeGame(
+        store,
+        connection.gameId,
+        access.data.gameMode,
+      );
+      if (authoritative === undefined) {
+        const missing = gameNotFound();
+        return missing;
+      }
 
-  // The snapshot is projected to the seat's view, so the opponent's hand
-  // stays hidden even on a resync.
-  sendGameSnapshotToConnection(connection, authoritative);
-  return { data: undefined, success: true };
+      // The snapshot is projected to the seat's view, so the opponent's hand
+      // stays hidden even on a resync.
+      sendGameSnapshotToConnection(connection, authoritative);
+      return { data: undefined, success: true };
+    },
+  );
+  return sent;
 };
 
 export { sendGameSnapshot };
