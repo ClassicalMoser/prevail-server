@@ -86,4 +86,33 @@ describe('tryParseBodyRouteRequest function', () => {
       });
     },
   );
+
+  it(
+    'returns params, query and body, and no headers',
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
+
+      // A valid body sent with a bearer header.
+      const parsed = tryParseBodyRouteRequest(
+        wire({
+          body: { name: 'Hoplites' },
+          headers: { authorization: 'Bearer x' },
+        }),
+        bodyValidators as unknown as PostRouteValidators<
+          Record<string, never>,
+          Record<string, never>,
+          { name: string },
+          unknown
+        >, // stub safeParse doubles; ZodType is too large to fake fully
+      );
+
+      // Auth reaches a handler only as a verified subject, so the bearer
+      // header is left behind at the edge.
+      expect(parsed).toStrictEqual({
+        ok: true,
+        value: { body: { name: 'Hoplites' }, params: {}, query: {} },
+      });
+    },
+  );
 });

@@ -82,7 +82,7 @@ describe('tryParseGetRequest function', () => {
   );
 
   it(
-    'returns params and headers for a valid get wire request',
+    'returns params and query, and no headers for a valid get wire request',
     { timeout: 5000 },
     () => {
       expect.hasAssertions();
@@ -100,11 +100,12 @@ describe('tryParseGetRequest function', () => {
         >, // stub safeParse doubles; ZodType is too large to fake fully
       );
 
-      // The parsed params, the empty query and the headers come back.
+      // The parsed params and the empty query come back. The headers do not:
+      // auth is settled before the handler runs and reaches it as a verified
+      // subject, so a handler never holds the bearer token to log or misuse.
       expect(parsed).toStrictEqual({
         ok: true,
         value: {
-          headers: { authorization: 'Bearer x' },
           params: { id: 'card-1' },
           query: {},
         },
