@@ -4,6 +4,17 @@ import type { AuthPort, WsRouteRegistry } from '@ports';
 import { mountWsRoute } from './mount-ws-route';
 
 /**
+ * The largest socket frame, in bytes, the server reads.
+ *
+ * The largest message a client sends is a seat's player choice or a watcher's
+ * step, a few hundred bytes of JSON; 64 KiB is far above that. Without a limit
+ * `ws` accepts frames up to 100 MiB and the route would `JSON.parse` each one,
+ * so a single client could hold the server's memory and event loop. A larger
+ * frame closes the socket with 1009 (message too big).
+ */
+const maxSocketFrameBytes = 64 * 1024;
+
+/**
  * Register the WebSocket plugin and one Fastify route per socket route.
  *
  * Upgrade auth uses the Authorization header when a client can set it, and
@@ -20,7 +31,9 @@ const registerWs = async (
   routes: WsRouteRegistry,
 ): Promise<void> => {
   // Must come before any route declares { websocket: true }.
-  await app.register(websocket);
+  await app.register(websocket, {
+    options: { maxPayload: maxSocketFrameBytes },
+  });
 
   for (const route of routes) {
     mountWsRoute(app, authPort, route);
