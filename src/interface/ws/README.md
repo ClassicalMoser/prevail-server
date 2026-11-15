@@ -28,7 +28,7 @@ Inbound / outbound use tagged envelopes:
 }
 ```
 
-Opponent `chooseCard` (and commit\*) card fields are redacted to `'hidden'` via `projectEventForVisibility` in `prevail-rules`.
+Opponent `chooseCard` card fields are redacted to `'hidden'` via `projectEventForVisibility` in `prevail-rules`. Commit events (`commitToMelee`, `commitToMovement`, `commitToRangedAttack`, `commitToRangedDefense`) are not redacted: a commitment is public as soon as it is made, so the opponent's commit keeps its real card.
 
 ## Pattern: one route core, two message tables
 
