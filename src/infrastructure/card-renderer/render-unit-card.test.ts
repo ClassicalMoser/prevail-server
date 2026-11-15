@@ -1,3 +1,5 @@
+import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -122,13 +124,9 @@ describe('renderUnitCard function', () => {
       assert.ok(unit !== undefined);
       // The shared limit has one slot, and another render is holding it.
       const compileLimit = createConcurrencyLimit(1);
-      let releaseSlot = (): void => {
-        /* Replaced once the holder starts. */
-      };
+      const slot = new EventTarget();
       const holder = compileLimit.run(async () => {
-        await new Promise<void>((resolve) => {
-          releaseSlot = resolve;
-        });
+        await once(slot, 'free');
       });
 
       const rendering = renderUnitCard(
@@ -142,15 +140,13 @@ describe('renderUnitCard function', () => {
         },
       );
       // Long enough for the workspace to be built and the compile to be queued.
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 100);
-      });
+      await delay(100);
 
       // Typst has not run while the slot is taken.
       expect(runTypstCompile).toHaveBeenCalledTimes(0);
 
       // Once the other render finishes, this one compiles.
-      releaseSlot();
+      slot.dispatchEvent(new Event('free'));
       await holder;
       await rendering;
       expect(runTypstCompile).toHaveBeenCalledTimes(1);

@@ -3,10 +3,12 @@ export type { AuthInfrastructureConfig } from './auth';
 export { createAuthInfrastructure } from './auth';
 export {
   createCommandCardRendererAdapter,
+  createConcurrencyLimit,
   createUnitCardRendererAdapter,
 } from './card-renderer';
 export type {
   CommandCardRendererDeps,
+  ConcurrencyLimit,
   UnitCardRendererDeps,
 } from './card-renderer';
 export { createAssetStorage, createR2Client } from './asset-storage';

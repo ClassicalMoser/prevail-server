@@ -1,3 +1,5 @@
+import { once } from 'node:events';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { createConcurrencyLimit } from './create-concurrency-limit';
 
 /** A task the test finishes by hand, and a flag saying whether it has started. */
@@ -8,16 +10,16 @@ interface HeldTask {
 }
 
 const heldTask = (result: string): HeldTask => {
+  // The task waits on this gate until the test calls finish.
+  const gate = new EventTarget();
   const held: HeldTask = {
     started: false,
     finish: (): void => {
-      /* Replaced once the task starts. */
+      gate.dispatchEvent(new Event('finish'));
     },
     task: async (): Promise<string> => {
       held.started = true;
-      await new Promise<void>((resolve) => {
-        held.finish = resolve;
-      });
+      await once(gate, 'finish');
       return result;
     },
   };
@@ -26,9 +28,7 @@ const heldTask = (result: string): HeldTask => {
 
 // Lets queued promise callbacks run, so a freed slot is taken before the check.
 const settle = async (): Promise<void> => {
-  await new Promise<void>((resolve) => {
-    setImmediate(resolve);
-  });
+  await nextTurn();
 };
 
 describe('createConcurrencyLimit function', () => {

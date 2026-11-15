@@ -86,10 +86,16 @@ const renderUnitCard = async (
 
     // `details.format` (svg, pdf) and bleed come from the print request: the same
     // card is rendered flat for screen or with bleed for the print shop.
-    const rendered = await runTypstCompile(
-      workspaceDir,
-      templatePathInWorkspace(workspaceDir, 'unit.typ'),
-      renderDetails.format,
+    // The compile waits for a slot on the limit both renderers share, so a
+    // burst of previews or a publish cannot start more Typst processes than
+    // the host can run.
+    const rendered = await deps.compileLimit.run(
+      async () =>
+        await runTypstCompile(
+          workspaceDir,
+          templatePathInWorkspace(workspaceDir, 'unit.typ'),
+          renderDetails.format,
+        ),
     );
 
     return { success: true, data: rendered };
