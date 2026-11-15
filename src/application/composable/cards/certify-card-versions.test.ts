@@ -20,9 +20,17 @@ describe('certifyCardVersions function', () => {
         ensureProjection: async () => ({ data: undefined, success: true }),
         getLatest: async () => ({
           data: [
-            { card: { id: 'ready' }, certified: false },
-            { card: { id: 'already' }, certified: true },
-            { card: { id: 'invalid' }, certified: false },
+            { card: { id: 'ready' }, certified: false, versionId: 'ready-v2' },
+            {
+              card: { id: 'already' },
+              certified: true,
+              versionId: 'already-v1',
+            },
+            {
+              card: { id: 'invalid' },
+              certified: false,
+              versionId: 'invalid-v1',
+            },
           ],
           success: true,
         }),
@@ -31,7 +39,9 @@ describe('certifyCardVersions function', () => {
       });
 
       // Only the ready card is written: the certified one is skipped and the schema-invalid one never certified.
-      expect(certifiedIds).toStrictEqual(['ready']);
+      // The write names the version that was checked, not the card, so a version
+      // published mid-run is not certified unchecked.
+      expect(certifiedIds).toStrictEqual(['ready-v2']);
       // The report comes from the stubbed read, which never changes, so 'ready' still shows as uncertified here; the write above is the fact under test.
       expect(result).toStrictEqual({
         data: {
@@ -67,6 +77,7 @@ describe('certifyCardVersions function', () => {
             {
               card: { id: 'needs-heal' },
               certified: exists.has('needs-heal'),
+              versionId: 'needs-heal-v1',
             },
           ],
           success: true,

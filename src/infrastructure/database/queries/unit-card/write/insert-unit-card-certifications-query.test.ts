@@ -25,4 +25,27 @@ describe('insertUnitCardCertificationsQuery function', () => {
       expect(call?.values).toStrictEqual(['rules-1', ['unit-1']]);
     },
   );
+
+  it(
+    'certifies the given versions without choosing a newest version itself',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // A recorded tag stands in for postgres; the caller names the version it
+      // checked against the schema and assets.
+      const recorded = recordedSql();
+      await insertUnitCardCertificationsQuery(
+        recorded.sql,
+        ['version-1'],
+        'rules-1',
+      );
+      const call = recorded.calls[0];
+
+      // Picking the newest version at write time could certify a version
+      // published after the checks ran, so the statement must not read versions.
+      expect(call?.text).not.toContain('DISTINCT ON');
+      expect(call?.values).toStrictEqual(['rules-1', ['version-1']]);
+    },
+  );
 });

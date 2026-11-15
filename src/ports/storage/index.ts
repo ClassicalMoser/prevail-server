@@ -8,6 +8,7 @@ export type {
 } from './unit-card-storage-port';
 export type { CatalogCardListItem } from './catalog-card-list-item';
 export type {
+  ArmyCardIds,
   OwnedArmyStorage,
   OwnedArmyWrite,
 } from './owned-army-storage-port';

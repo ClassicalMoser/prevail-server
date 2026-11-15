@@ -26,6 +26,7 @@ const buildStorage = (
   createOwnedArmy: vi.fn<OwnedArmyStorage['createOwnedArmy']>(),
   updateOwnedArmy: vi.fn<OwnedArmyStorage['updateOwnedArmy']>(),
   archiveOwnedArmy: vi.fn<OwnedArmyStorage['archiveOwnedArmy']>(),
+  getUnplayableCardIds: vi.fn<OwnedArmyStorage['getUnplayableCardIds']>(),
   ...overrides,
 });
 

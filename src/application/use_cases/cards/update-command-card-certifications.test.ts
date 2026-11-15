@@ -54,15 +54,31 @@ describe('updateCommandCardCertifications function', () => {
         .mockResolvedValueOnce({
           success: true,
           data: [
-            certificationStatus(commandCardNamingUnits, false),
-            certificationStatus(otherValidCommandCard, false),
+            certificationStatus(
+              commandCardNamingUnits,
+              false,
+              'naming-units-version',
+            ),
+            certificationStatus(
+              otherValidCommandCard,
+              false,
+              'other-valid-version',
+            ),
           ],
         })
         .mockResolvedValueOnce({
           success: true,
           data: [
-            certificationStatus(commandCardNamingUnits, true),
-            certificationStatus(otherValidCommandCard, true),
+            certificationStatus(
+              commandCardNamingUnits,
+              true,
+              'naming-units-version',
+            ),
+            certificationStatus(
+              otherValidCommandCard,
+              true,
+              'other-valid-version',
+            ),
           ],
         });
 
@@ -76,9 +92,10 @@ describe('updateCommandCardCertifications function', () => {
       const result = await updateCommandCardCertifications(useCaseDeps);
 
       // Every uncertified valid card is written, and the answer is the post-write read (two reads) by card id.
+      // Certification stamps the version that passed the checks, by version id.
       expect(certify).toHaveBeenCalledWith([
-        commandCardNamingUnits.id,
-        otherValidCommandCard.id,
+        'naming-units-version',
+        'other-valid-version',
       ]);
       expect(getStatuses).toHaveBeenCalledTimes(2);
       expect(result).toStrictEqual({
@@ -109,15 +126,31 @@ describe('updateCommandCardCertifications function', () => {
         .mockResolvedValueOnce({
           success: true,
           data: [
-            certificationStatus(commandCardNamingUnits, true),
-            certificationStatus(otherValidCommandCard, false),
+            certificationStatus(
+              commandCardNamingUnits,
+              true,
+              'naming-units-version',
+            ),
+            certificationStatus(
+              otherValidCommandCard,
+              false,
+              'other-valid-version',
+            ),
           ],
         })
         .mockResolvedValueOnce({
           success: true,
           data: [
-            certificationStatus(commandCardNamingUnits, true),
-            certificationStatus(otherValidCommandCard, true),
+            certificationStatus(
+              commandCardNamingUnits,
+              true,
+              'naming-units-version',
+            ),
+            certificationStatus(
+              otherValidCommandCard,
+              true,
+              'other-valid-version',
+            ),
           ],
         });
 
@@ -131,7 +164,8 @@ describe('updateCommandCardCertifications function', () => {
       const result = await updateCommandCardCertifications(useCaseDeps);
 
       // Only the uncertified card is written: a certified card is not certified again.
-      expect(certify).toHaveBeenCalledWith([otherValidCommandCard.id]);
+      // Certification stamps the version that passed the checks, by version id.
+      expect(certify).toHaveBeenCalledWith(['other-valid-version']);
       expect(result).toStrictEqual({
         success: true,
         data: {
@@ -160,15 +194,23 @@ describe('updateCommandCardCertifications function', () => {
         .mockResolvedValueOnce({
           success: true,
           data: [
-            certificationStatus(commandCardNamingUnits, false),
-            certificationStatus(invalidCard, false),
+            certificationStatus(
+              commandCardNamingUnits,
+              false,
+              'naming-units-version',
+            ),
+            certificationStatus(invalidCard, false, 'invalid-card-version'),
           ],
         })
         .mockResolvedValueOnce({
           success: true,
           data: [
-            certificationStatus(commandCardNamingUnits, true),
-            certificationStatus(invalidCard, false),
+            certificationStatus(
+              commandCardNamingUnits,
+              true,
+              'naming-units-version',
+            ),
+            certificationStatus(invalidCard, false, 'invalid-card-version'),
           ],
         });
 
@@ -182,7 +224,8 @@ describe('updateCommandCardCertifications function', () => {
       const result = await updateCommandCardCertifications(useCaseDeps);
 
       // Only the valid card is written; the schema-invalid one can never be played, so it is reported uncertified.
-      expect(certify).toHaveBeenCalledWith([commandCardNamingUnits.id]);
+      // Certification stamps the version that passed the checks, by version id.
+      expect(certify).toHaveBeenCalledWith(['naming-units-version']);
       expect(result).toStrictEqual({
         success: true,
         data: {
@@ -219,11 +262,23 @@ describe('updateCommandCardCertifications function', () => {
         .fn<CommandCardStorage['getLatestCommandCardCertifications']>()
         .mockResolvedValueOnce({
           success: true,
-          data: [certificationStatus(commandCardNamingUnits, false)],
+          data: [
+            certificationStatus(
+              commandCardNamingUnits,
+              false,
+              'naming-units-version',
+            ),
+          ],
         })
         .mockResolvedValueOnce({
           success: true,
-          data: [certificationStatus(commandCardNamingUnits, true)],
+          data: [
+            certificationStatus(
+              commandCardNamingUnits,
+              true,
+              'naming-units-version',
+            ),
+          ],
         });
       // A renderer that draws a tiny SVG, so re-rendering can succeed.
       const renderer: CommandCardRendererPort = {
@@ -250,7 +305,8 @@ describe('updateCommandCardCertifications function', () => {
       // A card with missing assets is drawn and stored (three assets) before it is certified.
       expect(renderer.renderCommandCard).toHaveBeenCalledTimes(3);
       expect(assetStorage.putImmutable).toHaveBeenCalledTimes(3);
-      expect(certify).toHaveBeenCalledWith([commandCardNamingUnits.id]);
+      // Certification stamps the version that passed the checks, by version id.
+      expect(certify).toHaveBeenCalledWith(['naming-units-version']);
     },
   );
 
@@ -298,7 +354,13 @@ describe('updateCommandCardCertifications function', () => {
         .fn<CommandCardStorage['getLatestCommandCardCertifications']>()
         .mockResolvedValue({
           success: true,
-          data: [certificationStatus(commandCardNamingUnits, false)],
+          data: [
+            certificationStatus(
+              commandCardNamingUnits,
+              false,
+              'naming-units-version',
+            ),
+          ],
         });
       const useCaseDeps = deps({
         commandCardStorage: commandCardStorageDouble({
@@ -338,7 +400,13 @@ describe('updateCommandCardCertifications function', () => {
             .fn<CommandCardStorage['getLatestCommandCardCertifications']>()
             .mockResolvedValueOnce({
               success: true,
-              data: [certificationStatus(commandCardNamingUnits, false)],
+              data: [
+                certificationStatus(
+                  commandCardNamingUnits,
+                  false,
+                  'naming-units-version',
+                ),
+              ],
             })
             .mockResolvedValueOnce({
               success: false,

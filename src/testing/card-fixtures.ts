@@ -32,11 +32,17 @@ const otherValidCommandCard: CommandCard = tempCommandCards[5];
  *
  * @param card - A command card or a unit type.
  * @param certified - Whether its latest version is certified.
+ * @param versionId - The stored version the card was read from; certification stamps it.
  * @returns The status entry a certification read answers with.
  */
 const certificationStatus = <TCard>(
   card: TCard,
   certified: boolean,
-): { card: TCard; certified: boolean } => ({ card, certified });
+  versionId: string,
+): { card: TCard; certified: boolean; versionId: string } => ({
+  card,
+  certified,
+  versionId,
+});
 
 export { certificationStatus, commandCardNamingUnits, otherValidCommandCard };

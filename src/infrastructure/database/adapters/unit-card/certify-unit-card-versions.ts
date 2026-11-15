@@ -9,8 +9,12 @@ import { certifyWithLatestRules } from '../certify-with-latest-rules';
  * Certified unit cards are the ones a player may build with, so this is what
  * publishes a unit card.
  *
+ * The ids are version ids, of the versions certification checked, so the
+ * version that passed is the one published.
+ *
  * @param sql - postgres.js client.
  * @param unitCardIds - unit cards whose latest version is certified.
+ * These are version ids since certification stamps the checked versions.
  * @returns An empty success, or a 500 when no rules version exists.
  */
 const certifyUnitCardVersions = async (

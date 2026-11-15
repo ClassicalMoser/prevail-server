@@ -134,6 +134,11 @@ const ownedArmyStorage = (armies: Record<string, Army>): OwnedArmyStorage => ({
     data: undefined,
     success: true,
   }),
+  // Every card is playable unless a test overrides this method.
+  getUnplayableCardIds: async (): Promise<DataErrorSignature<string[]>> => ({
+    data: [],
+    success: true,
+  }),
 });
 
 export {

@@ -48,15 +48,15 @@ describe('updateUnitCardCertifications function', () => {
         .mockResolvedValueOnce({
           success: true,
           data: [
-            certificationStatus(validUnitA, false),
-            certificationStatus(validUnitB, false),
+            certificationStatus(validUnitA, false, 'unit-a-version'),
+            certificationStatus(validUnitB, false, 'unit-b-version'),
           ],
         })
         .mockResolvedValueOnce({
           success: true,
           data: [
-            certificationStatus(validUnitA, true),
-            certificationStatus(validUnitB, true),
+            certificationStatus(validUnitA, true, 'unit-a-version'),
+            certificationStatus(validUnitB, true, 'unit-b-version'),
           ],
         });
 
@@ -70,7 +70,11 @@ describe('updateUnitCardCertifications function', () => {
       const result = await updateUnitCardCertifications(useCaseDeps);
 
       // Every uncertified valid card is written, and the answer is the post-write read (two reads) by card id.
-      expect(certify).toHaveBeenCalledWith([validUnitA.id, validUnitB.id]);
+      // Certification stamps the version that passed the checks, by version id.
+      expect(certify).toHaveBeenCalledWith([
+        'unit-a-version',
+        'unit-b-version',
+      ]);
       expect(getStatuses).toHaveBeenCalledTimes(2);
       expect(result).toStrictEqual({
         success: true,
@@ -97,15 +101,15 @@ describe('updateUnitCardCertifications function', () => {
         .mockResolvedValueOnce({
           success: true,
           data: [
-            certificationStatus(validUnitA, true),
-            certificationStatus(validUnitB, false),
+            certificationStatus(validUnitA, true, 'unit-a-version'),
+            certificationStatus(validUnitB, false, 'unit-b-version'),
           ],
         })
         .mockResolvedValueOnce({
           success: true,
           data: [
-            certificationStatus(validUnitA, true),
-            certificationStatus(validUnitB, true),
+            certificationStatus(validUnitA, true, 'unit-a-version'),
+            certificationStatus(validUnitB, true, 'unit-b-version'),
           ],
         });
 
@@ -119,7 +123,8 @@ describe('updateUnitCardCertifications function', () => {
       const result = await updateUnitCardCertifications(useCaseDeps);
 
       // Only the uncertified card is written: a certified card is not certified again.
-      expect(certify).toHaveBeenCalledWith([validUnitB.id]);
+      // Certification stamps the version that passed the checks, by version id.
+      expect(certify).toHaveBeenCalledWith(['unit-b-version']);
       expect(result).toStrictEqual({
         success: true,
         data: { certified: [validUnitA.id, validUnitB.id], uncertified: [] },
@@ -145,15 +150,15 @@ describe('updateUnitCardCertifications function', () => {
         .mockResolvedValueOnce({
           success: true,
           data: [
-            certificationStatus(validUnitA, false),
-            certificationStatus(invalidUnit, false),
+            certificationStatus(validUnitA, false, 'unit-a-version'),
+            certificationStatus(invalidUnit, false, 'invalid-unit-version'),
           ],
         })
         .mockResolvedValueOnce({
           success: true,
           data: [
-            certificationStatus(validUnitA, true),
-            certificationStatus(invalidUnit, false),
+            certificationStatus(validUnitA, true, 'unit-a-version'),
+            certificationStatus(invalidUnit, false, 'invalid-unit-version'),
           ],
         });
 
@@ -167,7 +172,8 @@ describe('updateUnitCardCertifications function', () => {
       const result = await updateUnitCardCertifications(useCaseDeps);
 
       // Only the valid card is written; the schema-invalid one can never be played, so it is reported uncertified.
-      expect(certify).toHaveBeenCalledWith([validUnitA.id]);
+      // Certification stamps the version that passed the checks, by version id.
+      expect(certify).toHaveBeenCalledWith(['unit-a-version']);
       expect(result).toStrictEqual({
         success: true,
         data: { certified: [validUnitA.id], uncertified: [invalidUnit.id] },
@@ -219,7 +225,7 @@ describe('updateUnitCardCertifications function', () => {
         .fn<UnitCardStorage['getLatestUnitCardCertifications']>()
         .mockResolvedValue({
           success: true,
-          data: [certificationStatus(validUnitA, false)],
+          data: [certificationStatus(validUnitA, false, 'unit-a-version')],
         });
       const useCaseDeps = deps({
         unitCardStorage: unitCardStorageDouble({
@@ -259,7 +265,7 @@ describe('updateUnitCardCertifications function', () => {
             .fn<UnitCardStorage['getLatestUnitCardCertifications']>()
             .mockResolvedValueOnce({
               success: true,
-              data: [certificationStatus(validUnitA, false)],
+              data: [certificationStatus(validUnitA, false, 'unit-a-version')],
             })
             .mockResolvedValueOnce({
               success: false,

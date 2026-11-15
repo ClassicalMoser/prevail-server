@@ -11,8 +11,13 @@ import { voidSuccess } from './void-success';
  * again. Command cards and unit cards certify the same way and differ only in
  * the table the insert writes, so the caller passes that insert.
  *
+ * The ids are version ids: the caller names the versions it checked, so the
+ * certified version is the one that passed, not whichever is newest when the
+ * insert runs.
+ *
  * @param sql - postgres.js client.
  * @param cardIds - Cards whose latest version is being certified.
+ * These are version ids since certification stamps the checked versions.
  * @param insertCertifications - Writes the certification rows for one card kind.
  * @returns An empty success, or a 500 when no rules version exists to certify against.
  */
@@ -46,6 +51,8 @@ const certifyWithLatestRules = async (
 
   // The insert certifies each card's newest version, so what an author just
   // published becomes buildable once this succeeds.
+  // Each id names a version the caller checked, so it is that version, and no
+  // later one, that becomes buildable.
   await insertCertifications(
     sql,
     cardIds,

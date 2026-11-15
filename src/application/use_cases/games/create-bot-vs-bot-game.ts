@@ -2,6 +2,7 @@ import type { CreateBotVsBotGameBody } from '@classicalmoser/prevail-contracts';
 import type { DataErrorSignature } from '@ports';
 import { randomUUID } from 'node:crypto';
 import { armiesCompositionFailure } from '@application/composable/game-session/create/armies-composition-failure';
+import { armiesPlayabilityFailure } from '@application/composable/game-session/create/armies-playability-failure';
 import { buildNewGame } from '@application/composable/game-session/create/build-new-game';
 import { loadOwnedArmy } from '@application/composable/game-session/create/load-owned-army';
 import { persistNewGame } from '@application/composable/game-session/create/persist-new-game';
@@ -14,6 +15,8 @@ import type { GameSessionStore } from '@application/composable/game-session/sess
  * No choice is played. The creator watches and steps the game over the
  * bot-vs-bot socket, which opens with the authoritative snapshot. Both
  * armies must pass `body.gameMode` composition before the game is saved.
+ * Every card in both must also be playable: its newest version certified
+ * for the current rules.
  * Session meta records the creator so the socket can authorize.
  *
  * @param store - Live-game memory.
@@ -49,6 +52,18 @@ const createBotVsBotGame = async (
   );
   if (composition !== undefined) {
     return composition;
+  }
+
+  // A legal list may still hold a card not yet certified for the current
+  // rules. Saving and loading the army allow that so it stays repairable;
+  // playing it does not.
+  const playability = await armiesPlayabilityFailure(
+    store,
+    white.data,
+    black.data,
+  );
+  if (playability !== undefined) {
+    return playability;
   }
 
   // Neither seat has a human, so both sides get fresh player ids.

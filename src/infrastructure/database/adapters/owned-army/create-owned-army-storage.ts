@@ -5,6 +5,7 @@ import { archiveOwnedArmy } from './archive-owned-army';
 import { createOwnedArmy } from './create-owned-army';
 import { getOwnedArmies } from './get-owned-armies';
 import { getOwnedArmyById } from './get-owned-army-by-id';
+import { getUnplayableCardIds } from './get-unplayable-card-ids';
 import { updateOwnedArmy } from './update-owned-army';
 
 /**
@@ -67,6 +68,14 @@ const createOwnedArmyStorage = (
       context: 'archiving owned army in database',
       message: 'Failed to archive owned army in database',
       run: () => archiveOwnedArmy(sql, ownerAuthSub, armyId),
+    }),
+
+  getUnplayableCardIds: (cardIds) =>
+    storageOp({
+      logger,
+      context: 'checking card certifications for a new game in database',
+      message: 'Failed to check card certifications in database',
+      run: () => getUnplayableCardIds(sql, cardIds),
     }),
 });
 

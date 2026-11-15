@@ -5,6 +5,7 @@ export type {
   UnitCardStorage,
   UnitCardCertificationStatus,
   CatalogCardListItem,
+  ArmyCardIds,
   OwnedArmyStorage,
   OwnedArmyWrite,
   User,

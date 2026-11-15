@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { BOT_PLAYER_ID } from '@application/composable/game-session/bot/bot-player-id';
 import { takeBotTurns } from '@application/composable/game-session/bot/take-bot-turns';
 import { armiesCompositionFailure } from '@application/composable/game-session/create/armies-composition-failure';
+import { armiesPlayabilityFailure } from '@application/composable/game-session/create/armies-playability-failure';
 import { buildNewGame } from '@application/composable/game-session/create/build-new-game';
 import { loadOwnedArmy } from '@application/composable/game-session/create/load-owned-army';
 import { persistNewGame } from '@application/composable/game-session/create/persist-new-game';
@@ -15,6 +16,8 @@ import type { GameSessionStore } from '@application/composable/game-session/sess
  *
  * `body.gameMode` is mini or standard. Both armies must pass that mode's
  * composition rules before anything is saved.
+ * Every card in both must also be playable: its newest version certified
+ * for the current rules.
  *
  * The human subject is kept in session meta for seat auth. Player fields on
  * the game are UUIDs because the client schema requires them and an Auth0
@@ -77,6 +80,18 @@ const createVsBotGame = async (
   );
   if (composition !== undefined) {
     return composition;
+  }
+
+  // A legal list may still hold a card not yet certified for the current
+  // rules. Saving and loading the army allow that so it stays repairable;
+  // playing it does not.
+  const playability = await armiesPlayabilityFailure(
+    store,
+    whiteArmy,
+    blackArmy,
+  );
+  if (playability !== undefined) {
+    return playability;
   }
 
   // The bot's seat has a fixed player id; the human's is fresh, since their

@@ -24,6 +24,9 @@ const getLatestUnitCardCertifications = async (
   const statuses = rows.map((row) => ({
     card: unitCardVersionMapperToDomain(row),
     certified: row.certified,
+    // The version id travels with the card so certification can stamp exactly
+    // the version it checked.
+    versionId: row.unit_card_version_id,
   }));
   const loaded: DataErrorSignature<UnitCardCertificationStatus[]> = {
     success: true,
