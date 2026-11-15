@@ -132,4 +132,28 @@ describe('implementWsRoute function', () => {
     // The close handler ran when the socket closed.
     expect(closedFor).toStrictEqual(['left']);
   });
+
+  it(
+    'tells the game when the socket closed while it was being registered',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      const closedFor: unknown[] = [];
+      const { socket, fireClose } = fakeSocket();
+      // The client leaves while the game is still registering it (the queue can
+      // be busy with bot turns for seconds).
+      const route = buildRoute({
+        close: () => closedFor.push('left'),
+        open: async () => {
+          fireClose();
+          return { connectionHandle: 'h', ok: true };
+        },
+      });
+      await route.onConnection(wire, socket);
+
+      // Once registration finished, the game was told the socket is gone.
+      expect(closedFor).toStrictEqual(['left']);
+    },
+  );
 });
