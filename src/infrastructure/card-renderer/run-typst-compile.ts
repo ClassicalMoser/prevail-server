@@ -4,11 +4,18 @@ import { promisify } from 'node:util';
 
 const execFile = promisify(execFileCallback);
 
+// A card compiles in well under a second. A template or card data that sends
+// Typst into a loop would otherwise hold a render slot, and the author's
+// request, for as long as the process lives; 30 s leaves room for a slow host
+// and still frees the slot.
+const TYPST_COMPILE_TIMEOUT_MS = 30_000;
+
 /**
  * Compile a Typst template in a workspace and return stdout as bytes.
  *
  * Output goes to `-` so the renderer never leaves a file on disk besides the
- * workspace inputs. Fonts resolve from the workspace root.
+ * workspace inputs. Fonts resolve from the workspace root. A compile that
+ * runs past 30 seconds is killed and rejects.
  *
  * @param workspaceDir - Temporary directory with templates and JSON inputs.
  * @param templatePath - Absolute path to the `.typ` entry file.
@@ -42,6 +49,11 @@ const runTypstCompile = async (
       // Stdout holds the whole card; a larger one fails the render instead of
       // growing the server's memory without bound.
       maxBuffer: 10 * 1024 * 1024,
+      // Past the timeout the compile is killed and execFile rejects, so the
+      // renderer answers it as a failed render like any other compile error.
+      // SIGKILL, because a Typst stuck in layout need not honour SIGTERM.
+      timeout: TYPST_COMPILE_TIMEOUT_MS,
+      killSignal: 'SIGKILL',
     },
   );
   const compiled = Buffer.isBuffer(stdout) ? stdout : Buffer.from(stdout);

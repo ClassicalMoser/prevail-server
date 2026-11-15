@@ -72,4 +72,33 @@ describe('putRenderedAsset function', () => {
       expect(adapter.putKeys).toStrictEqual(['cards/command/svg/a.svg']);
     },
   );
+
+  it(
+    'answers a fixed message when the upload throws',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // Storage throws with a vendor message the author must not read; the
+      // asset-storage adapter has already logged it.
+      const throwingStorage: AssetStorage = {
+        objectExists: async (): Promise<boolean> => false,
+        putImmutable: async () => {
+          throw new Error('AccessDenied: bucket prevail-assets');
+        },
+      };
+
+      const result = await putRenderedAsset(
+        throwingStorage,
+        target('cards/command/svg/a.svg'),
+        { data: Buffer.from('svg'), success: true },
+      );
+
+      expect(result).toStrictEqual({
+        message: 'Failed to store card asset',
+        status: 500,
+        success: false,
+      });
+    },
+  );
 });

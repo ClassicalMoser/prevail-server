@@ -1,6 +1,7 @@
 import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { recordingLogger } from '@testing';
 
 const { fetchUnitArtwork } = await import('./fetch-unit-artwork');
 
@@ -42,6 +43,7 @@ describe('fetchUnitArtwork', () => {
         'https://assets.example.com/unit.png',
         destinationPath,
         allowedOrigin,
+        recordingLogger(),
       );
 
       // The fetch reports success.
@@ -62,6 +64,7 @@ describe('fetchUnitArtwork', () => {
         'https://evil.example.com/unit.png',
         '/tmp/unit-image.png',
         allowedOrigin,
+        recordingLogger(),
       );
 
       expect(result).toStrictEqual({
@@ -92,6 +95,7 @@ describe('fetchUnitArtwork', () => {
       'https://assets.example.com/redirect.png',
       '/tmp/unit-image.png',
       allowedOrigin,
+      recordingLogger(),
     );
 
     // Artwork is only taken from the allowed origin, so a redirect, which could
@@ -121,20 +125,27 @@ describe('fetchUnitArtwork', () => {
         }),
       );
 
+      const logger = recordingLogger();
       const result = await fetchUnitArtwork(
         // A URL the allowed origin answers with 404.
         'https://assets.example.com/missing.png',
         '/tmp/unit-image.png',
         allowedOrigin,
+        logger,
       );
 
       // A missing image is the server's failure to render, status 500, with the
       // upstream status in the message.
+      // The upstream status is kept in the operator's log rather than the
+      // message: the author reads a fixed text with no upstream detail.
       expect(result).toStrictEqual({
         success: false,
-        message: 'Failed to fetch unit artwork (404 Not Found)',
+        message: 'Failed to fetch unit artwork',
         status: 500,
       });
+      expect(logger.errors).toStrictEqual([
+        'Failed to fetch unit artwork: https://assets.example.com/missing.png answered 404 Not Found',
+      ]);
     },
   );
 
@@ -147,17 +158,24 @@ describe('fetchUnitArtwork', () => {
       vi.fn().mockRejectedValue(new Error('network down')),
     );
 
+    const logger = recordingLogger();
     const result = await fetchUnitArtwork(
       'https://assets.example.com/unit.png',
       '/tmp/unit-image.png',
       allowedOrigin,
+      logger,
     );
 
     // The thrown error's message is passed back, with status 500.
+    // Status 500 stands, but the thrown message goes to the operator's log;
+    // the author reads the fixed text in its place.
     expect(result).toStrictEqual({
       success: false,
-      message: 'network down',
+      message: 'Failed to fetch unit artwork',
       status: 500,
     });
+    expect(logger.errors).toStrictEqual([
+      'Failed to fetch unit artwork: https://assets.example.com/unit.png failed: network down',
+    ]);
   });
 });

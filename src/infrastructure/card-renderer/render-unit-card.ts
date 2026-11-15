@@ -6,26 +6,16 @@ import type { UnitCardRendererDeps } from './card-renderer-deps';
 import { createRenderWorkspace } from './create-render-workspace';
 import { fetchUnitArtwork } from './fetch-unit-artwork';
 import { runTypstCompile, templatePathInWorkspace } from './run-typst-compile';
+import { toRenderFailure } from './to-render-failure';
 
-const toRenderErrorMessage = (error: unknown): string => {
-  if (!(error instanceof Error)) {
-    return 'Failed to render unit card';
-  }
-
-  if ('stderr' in error && typeof error.stderr === 'string') {
-    const stderr = error.stderr.trim();
-    if (stderr.length > 0) {
-      return stderr;
-    }
-  }
-
-  return error.message;
-};
+// What an author reads when their unit card cannot be drawn. Typst's own
+// output names server paths and template internals, so it goes to the log.
+const UNIT_CARD_RENDER_FAILED = 'Failed to render unit card';
 
 const resolveUnitImage = async (
   workspaceDir: string,
   imageUrl: string | null,
-  allowedMediaOrigin: string,
+  deps: UnitCardRendererDeps,
 ): Promise<DataErrorSignature<boolean>> => {
   // A unit with no artwork still renders; the template draws it without an
   // image because `unitImage` is false.
@@ -39,7 +29,8 @@ const resolveUnitImage = async (
   const fetched = await fetchUnitArtwork(
     imageUrl,
     destinationPath,
-    allowedMediaOrigin,
+    deps.allowedMediaOrigin,
+    deps.logger,
   );
   return fetched;
 };
@@ -54,6 +45,7 @@ const resolveUnitImage = async (
  * @param unitType - Domain unit type, including artwork URL and stats.
  * @param details - Format, bleed, and whether to embed the unit image.
  * @param deps - Assets directory and the allowed media origin.
+ * The logger in deps receives a failed compile's detail.
  * @returns The compiled bytes, or an error envelope when compile fails.
  */
 const renderUnitCard = async (
@@ -71,7 +63,7 @@ const renderUnitCard = async (
     const unitImageResult = await resolveUnitImage(
       workspaceDir,
       unitType.imageUrl,
-      deps.allowedMediaOrigin,
+      deps,
     );
     if (!unitImageResult.success) {
       return unitImageResult;
@@ -94,19 +86,27 @@ const renderUnitCard = async (
 
     // `details.format` (svg, pdf) and bleed come from the print request: the same
     // card is rendered flat for screen or with bleed for the print shop.
-    const rendered = await runTypstCompile(
-      workspaceDir,
-      templatePathInWorkspace(workspaceDir, 'unit.typ'),
-      renderDetails.format,
+    // The compile waits for a slot on the limit both renderers share, so a
+    // burst of previews or a publish cannot start more Typst processes than
+    // the host can run.
+    const rendered = await deps.compileLimit.run(
+      async () =>
+        await runTypstCompile(
+          workspaceDir,
+          templatePathInWorkspace(workspaceDir, 'unit.typ'),
+          renderDetails.format,
+        ),
     );
 
     return { success: true, data: rendered };
   } catch (error) {
-    return {
-      success: false,
-      message: toRenderErrorMessage(error),
-      status: 500,
-    };
+    // The detail is logged; the author gets the fixed message.
+    const failure = toRenderFailure(
+      error,
+      UNIT_CARD_RENDER_FAILED,
+      deps.logger,
+    );
+    return failure;
   } finally {
     // Each render has its own temp directory; always remove it, success or not.
     await workspace.cleanup();

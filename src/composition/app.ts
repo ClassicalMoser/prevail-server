@@ -8,6 +8,7 @@ import {
   createR2Client,
   createAssetStorage,
   createCommandCardRendererAdapter,
+  createConcurrencyLimit,
   createAuthInfrastructure,
   createDbRoot,
   createUnitCardRendererAdapter,
@@ -59,6 +60,7 @@ const r2Client = createR2Client({
 const assetStorage = createAssetStorage({
   bucket: requireEnv(process.env, 'R2_BUCKET'),
   client: r2Client,
+  logger,
 });
 
 // Built once; live games read the creator's owned armies from this same
@@ -88,14 +90,27 @@ const gameSessionUseCases = createGameSessionUseCases({
 });
 bindSession(gameSessionUseCases);
 
+// Each Typst compile is its own process holding a whole card in memory. Two at
+// once keeps a small host responsive while authors preview and a publish
+// renders every asset of a card; further renders wait their turn.
+const MAX_CONCURRENT_TYPST_COMPILES = 2;
+
+// One limit for both renderers, so unit and command cards share the cap
+// rather than each getting their own.
+const typstCompileLimit = createConcurrencyLimit(MAX_CONCURRENT_TYPST_COMPILES);
+
 const useCases: UseCasesPort = createUseCasesRoot({
   storagePort: dbRoot,
   commandCardRenderer: createCommandCardRendererAdapter({
     assetsDir: cardRendererAssetsDir,
+    logger,
+    compileLimit: typstCompileLimit,
   }),
   unitCardRenderer: createUnitCardRendererAdapter({
     allowedMediaOrigin,
     assetsDir: cardRendererAssetsDir,
+    logger,
+    compileLimit: typstCompileLimit,
   }),
   assetStorage,
   gameSessionUseCases,

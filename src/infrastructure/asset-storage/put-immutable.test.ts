@@ -1,6 +1,7 @@
 import type { S3Client } from '@aws-sdk/client-s3';
 import type { AssetType } from '@ports';
 import { putImmutable } from './put-immutable';
+import { recordingLogger } from '@testing';
 
 // send is the one S3Client method this module calls, so a mock of it stands in
 // for R2.
@@ -37,6 +38,7 @@ describe('r2 immutable put', () => {
       const result = await putImmutable({
         client,
         bucket,
+        logger: recordingLogger(),
         key: 'cards/command/svg/id_1.svg',
         body: Buffer.from('<svg/>'),
         assetType: 'svg',
@@ -60,6 +62,7 @@ describe('r2 immutable put', () => {
       const result = await putImmutable({
         client,
         bucket,
+        logger: recordingLogger(),
         key: 'cards/command/svg/id_1.svg',
         body: Buffer.from('<svg/>'),
         assetType: 'svg',
@@ -82,12 +85,41 @@ describe('r2 immutable put', () => {
       putImmutable({
         client,
         bucket,
+        logger: recordingLogger(),
         key: 'cards/command/svg/id_1.svg',
         body: Buffer.from('<svg/>'),
         assetType: 'svg',
       }),
     ).rejects.toThrow('network failure');
   });
+
+  it(
+    'logs a non-412 error before rethrowing it',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // R2 refuses the write; its message may name the bucket or account, so it
+      // is for the operator's log and not for the author publishing the card.
+      send.mockRejectedValue(new Error('AccessDenied: test-bucket'));
+      const logger = recordingLogger();
+
+      await expect(
+        putImmutable({
+          client,
+          bucket,
+          logger,
+          key: 'cards/command/svg/id_1.svg',
+          body: Buffer.from('<svg/>'),
+          assetType: 'svg',
+        }),
+      ).rejects.toThrow('AccessDenied: test-bucket');
+      // The key and R2's message are logged before the throw leaves the adapter.
+      expect(logger.errors).toStrictEqual([
+        'Failed to store asset cards/command/svg/id_1.svg: AccessDenied: test-bucket',
+      ]);
+    },
+  );
 
   // Each asset type maps to the content type the browser needs to display it.
   it.each<[AssetType, string]>([
@@ -105,6 +137,7 @@ describe('r2 immutable put', () => {
       await putImmutable({
         client,
         bucket,
+        logger: recordingLogger(),
         key: 'key',
         body: Buffer.from('body'),
         assetType,

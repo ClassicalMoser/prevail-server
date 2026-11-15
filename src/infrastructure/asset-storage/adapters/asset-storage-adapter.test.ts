@@ -1,5 +1,6 @@
 import type { S3Client } from '@aws-sdk/client-s3';
 import { createAssetStorage } from './asset-storage-adapter';
+import { recordingLogger } from '@testing';
 
 // send is the one S3Client method the adapter calls, so a mock of it stands in
 // for R2.
@@ -20,7 +21,11 @@ describe('createAssetStorage function', () => {
 
       // A successful head request means the object exists.
       send.mockResolvedValue(undefined as never); // S3 send resolve value is unused
-      const storage = createAssetStorage({ bucket: 'assets', client });
+      const storage = createAssetStorage({
+        bucket: 'assets',
+        client,
+        logger: recordingLogger(),
+      });
 
       const exists = await storage.objectExists('cards/command/svg/a.svg');
 
@@ -38,7 +43,11 @@ describe('createAssetStorage function', () => {
 
       // A successful put means the object was stored.
       send.mockResolvedValue(undefined as never); // S3 send resolve value is unused
-      const storage = createAssetStorage({ bucket: 'assets', client });
+      const storage = createAssetStorage({
+        bucket: 'assets',
+        client,
+        logger: recordingLogger(),
+      });
 
       const result = await storage.putImmutable(
         'cards/command/svg/a.svg',
