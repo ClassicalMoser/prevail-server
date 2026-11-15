@@ -96,6 +96,12 @@ const checkAuth0Token = async (
       error instanceof VerifyAccessTokenError ||
       error instanceof InvalidRequestError
     ) {
+      // The SDK also wraps an unreachable Auth0 (discovery or key-set fetch)
+      // as a VerifyAccessTokenError, keeping only the message, so an outage
+      // reaches this branch and answers 401 like a bad token. The reason is
+      // logged, never the token, so an outage shows as a run of refusals
+      // instead of passing silently.
+      logger.warn(`Auth0 refused an access token: ${error.message}`);
       return unauthorized;
     }
 
