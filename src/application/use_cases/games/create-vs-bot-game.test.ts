@@ -1,3 +1,4 @@
+import type { DataErrorSignature } from '@ports';
 import type { CreateVsBotGameBody } from '@classicalmoser/prevail-contracts';
 import {
   gameSchema,
@@ -203,7 +204,9 @@ describe('createVsBotGame function', () => {
       });
       store.ownedArmyStorage = {
         ...store.ownedArmyStorage,
-        getUnplayableCardIds: async () => ({
+        getUnplayableCardIds: async (): Promise<
+          DataErrorSignature<string[]>
+        > => ({
           data: ['11111111-1111-4111-8111-111111111111'],
           success: true,
         }),

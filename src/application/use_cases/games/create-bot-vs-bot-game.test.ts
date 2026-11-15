@@ -1,3 +1,4 @@
+import type { DataErrorSignature } from '@ports';
 import assert from 'node:assert/strict';
 import {
   army,
@@ -79,7 +80,9 @@ describe('createBotVsBotGame function', () => {
       });
       store.ownedArmyStorage = {
         ...store.ownedArmyStorage,
-        getUnplayableCardIds: async () => ({
+        getUnplayableCardIds: async (): Promise<
+          DataErrorSignature<string[]>
+        > => ({
           data: ['22222222-2222-4222-8222-222222222210'],
           success: true,
         }),

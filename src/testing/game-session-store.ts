@@ -15,6 +15,7 @@ const idleArmyStorage = (): OwnedArmyStorage => ({
   createOwnedArmy: vi.fn(),
   getOwnedArmies: vi.fn(),
   getOwnedArmyById: vi.fn(),
+  getUnplayableCardIds: vi.fn(),
   updateOwnedArmy: vi.fn(),
 });
 

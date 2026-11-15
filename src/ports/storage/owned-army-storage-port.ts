@@ -8,6 +8,12 @@ interface OwnedArmyWrite {
   commandCards: Army['commandCards'];
 }
 
+/** The card ids an army names, split by catalog, since each catalog certifies apart. */
+interface ArmyCardIds {
+  unitCardIds: string[];
+  commandCardIds: string[];
+}
+
 /**
  * Persistence for player-owned armies.
  *
@@ -33,6 +39,17 @@ interface OwnedArmyStorage {
     ownerAuthSub: string,
     armyId: string,
   ) => Promise<DataErrorSignature<void>>;
+  /**
+   * Of the given unit and command card ids, the ones that may not be played
+   * yet: the card's newest version is not certified for the latest rules
+   * version. An army may be saved and loaded holding such a card, so the list
+   * can be repaired after a card update; it is only refused when a game is
+   * created from it. Asked here because game creation reads armies through
+   * this port.
+   */
+  getUnplayableCardIds: (
+    cardIds: ArmyCardIds,
+  ) => Promise<DataErrorSignature<string[]>>;
 }
 
-export type { OwnedArmyStorage, OwnedArmyWrite };
+export type { ArmyCardIds, OwnedArmyStorage, OwnedArmyWrite };

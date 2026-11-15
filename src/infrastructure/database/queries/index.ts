@@ -4,6 +4,7 @@ export { getCommandCardByIdQuery } from './command-card/read/get-command-card-by
 export { getCommandCardsByIdsQuery } from './command-card/read/get-command-cards-by-ids-query';
 export { getCurrentCommandCardsQuery } from './command-card/read/get-current-command-cards-query';
 export { getLatestCommandCardCertificationsQuery } from './command-card/read/get-latest-command-card-certifications-query';
+export { getUnplayableCommandCardIdsQuery } from './command-card/read/get-unplayable-command-card-ids-query';
 export { getLatestRulesVersionIdQuery } from './command-card/read/get-latest-rules-version-id-query';
 export { createCommandCardVersionQuery } from './command-card/write/create-command-card-version-query';
 export { createEmptyCommandCardQuery } from './command-card/write/create-empty-command-card-query';
@@ -16,6 +17,7 @@ export { getCurrentUnitCardsQuery } from './unit-card/read/get-current-unit-card
 export { getLatestUnitCardCertificationsQuery } from './unit-card/read/get-latest-unit-card-certifications-query';
 export { getUnitCardByIdQuery } from './unit-card/read/get-unit-card-by-id-query';
 export { getUnitCardsByIdsQuery } from './unit-card/read/get-unit-cards-by-ids-query';
+export { getUnplayableUnitCardIdsQuery } from './unit-card/read/get-unplayable-unit-card-ids-query';
 export { unitCardExistsQuery } from './unit-card/read/unit-card-exists-query';
 export { createEmptyUnitCardQuery } from './unit-card/write/create-empty-unit-card-query';
 export { createUnitCardVersionQuery } from './unit-card/write/create-unit-card-version-query';
