@@ -3,6 +3,7 @@ import {
   getExpectedEvent,
   getLegalPlayerChoiceOptions,
 } from '@classicalmoser/prevail-rules/domain';
+import { describeThrown } from '@utils';
 import type { GameSessionStore } from '../session/game-session-store';
 import { loadAuthoritativeGame } from '../session/load-authoritative-game';
 
@@ -56,10 +57,9 @@ const drainToPlayerChoice = async (
   try {
     expected = getExpectedEvent(game.gameState);
   } catch (error) {
-    console.error('drainToPlayerChoice: getExpectedEvent failed', {
-      error,
-      gameId,
-    });
+    store.logger.error(
+      `drainToPlayerChoice: getExpectedEvent failed in game ${gameId}: ${describeThrown(error)}`,
+    );
     const stuck: DrainToPlayerChoiceResult = { status: 'stuck', game };
     return stuck;
   }

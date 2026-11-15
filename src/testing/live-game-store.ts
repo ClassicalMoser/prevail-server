@@ -5,6 +5,7 @@ import { fanoutEvent, fanoutRoundSnapshot } from '@application';
 import type { GameSessionStore } from '@application';
 import { createInMemoryEnginePorts } from '@infrastructure';
 import { ownedArmyStorage } from './game-session-armies';
+import { recordingLogger } from './recording-logger';
 
 /**
  * A live-game store as the session factory builds it: in-memory engine ports
@@ -45,6 +46,9 @@ const liveGameStore = (
     botTurnGapMs: options.botTurnGapMs ?? 0,
     connections: new Map(),
     enginePorts,
+    // Bot and engine failures are recorded, not printed; a test that asserts on
+    // them replaces `store.logger` with its own recording logger.
+    logger: recordingLogger(),
     metaByGameId: new Map(),
     ownedArmyStorage: ownedArmyStorage(armies),
     runner: createGameRunner(enginePorts),

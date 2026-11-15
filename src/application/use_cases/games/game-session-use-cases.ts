@@ -1,7 +1,11 @@
 import { createGameRunner } from '@classicalmoser/prevail-rules/application';
 import type { EnginePorts } from '@classicalmoser/prevail-rules/application';
 import type { Event, GameState } from '@classicalmoser/prevail-rules/domain';
-import type { GameSessionUseCasesPort, OwnedArmyStorage } from '@ports';
+import type {
+  GameSessionUseCasesPort,
+  LoggerPort,
+  OwnedArmyStorage,
+} from '@ports';
 import { createBotVsBotGame } from './create-bot-vs-bot-game';
 import { createVsBotGame } from './create-vs-bot-game';
 import { DEFAULT_BOT_TURN_GAP_MS } from '@application/composable/game-session/bot/default-bot-turn-gap';
@@ -24,6 +28,8 @@ interface GameSessionUseCasesDeps {
   ownedArmyStorage: OwnedArmyStorage;
   /** Gap between consecutive bot submits. Defaults to 1s; use `0` in tests. */
   botTurnGapMs?: number;
+  /** Where a bot or engine failure in a live game is reported; composition passes Fastify's logger. */
+  logger: LoggerPort;
 }
 
 /** Session API plus fanout hooks for engine port wiring. */
@@ -57,6 +63,7 @@ const createGameSessionUseCases = (
     botTurnGapMs: deps.botTurnGapMs ?? DEFAULT_BOT_TURN_GAP_MS,
     connections: new Map(),
     enginePorts: deps.enginePorts,
+    logger: deps.logger,
     metaByGameId: new Map(),
     ownedArmyStorage: deps.ownedArmyStorage,
     runner: createGameRunner(deps.enginePorts),
