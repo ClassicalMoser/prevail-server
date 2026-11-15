@@ -9,6 +9,7 @@ const STORE_CARD_ASSET_FAILED = 'Failed to store card asset';
 /**
  * Turn a failed asset upload into a storage error envelope.
  *
+ * TODO(wrong): the next sentence predates the fixed message described below.
  * The message is the thrown error's message when there is one, so a renderer
  * or S3 failure stays visible to the use case that asked for the projection.
  * The upload's thrown message is no longer answered: the asset-storage adapter
