@@ -82,10 +82,12 @@ const useCases: UseCasesPort = createUseCasesRoot({
   storagePort: dbRoot,
   commandCardRenderer: createCommandCardRendererAdapter({
     assetsDir: cardRendererAssetsDir,
+    logger,
   }),
   unitCardRenderer: createUnitCardRendererAdapter({
     allowedMediaOrigin,
     assetsDir: cardRendererAssetsDir,
+    logger,
   }),
   assetStorage,
   gameSessionUseCases,
