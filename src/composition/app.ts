@@ -1,5 +1,6 @@
 import FastifyInstance from 'fastify';
 import cors from '@fastify/cors';
+import rateLimit from '@fastify/rate-limit';
 import { createRoutes, createWsRoutes } from '@interface';
 import type { LoggerPort, StoragePort, UseCasesPort } from '@ports';
 import process from 'node:process';
@@ -17,6 +18,7 @@ import { registerWs } from './register-ws';
 import { createCorsOptions } from './cors-options';
 import { createFanoutEnginePorts } from './create-fanout-engine-ports';
 import { createLoggerOptions } from './logger-options';
+import { createRateLimitOptions } from './rate-limit-options';
 import { readAllowedMediaOrigin } from './read-allowed-media-origin';
 import { readClientOrigins } from './read-client-origins';
 import { requireEnv } from './require-env';
@@ -105,6 +107,9 @@ const wsRoutes = createWsRoutes(gameSessionUseCases, logger);
 const configureApp = async (): Promise<void> => {
   // Registered before the routes so browser preflight is answered for them.
   await app.register(cors, createCorsOptions(clientOrigins));
+  // Registered before the routes so every route, and every socket upgrade,
+  // counts against the caller's allowance.
+  await app.register(rateLimit, createRateLimitOptions());
 
   // Each HTTP route checks the token its own contract requires.
   registerHttp(app, auth, routes);
