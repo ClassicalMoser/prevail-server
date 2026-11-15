@@ -83,6 +83,7 @@ const { enginePorts, bindSession } = createFanoutEnginePorts();
 
 const gameSessionUseCases = createGameSessionUseCases({
   enginePorts,
+  logger,
   ownedArmyStorage: dbRoot.ownedArmyStorage,
 });
 bindSession(gameSessionUseCases);

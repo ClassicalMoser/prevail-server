@@ -4,6 +4,7 @@ import type {
   PlayerChoiceEvent,
   RandomSource,
 } from '@classicalmoser/prevail-rules/domain';
+import type { LoggerPort } from '@ports';
 import { findOwingSeats } from './find-owing-seats';
 import { trySeatChoice } from './try-seat-choice';
 
@@ -13,6 +14,10 @@ interface SampleEitherSideChoiceInput {
   options: LegalPlayerChoiceOptions;
   state: AuthoritativeGameState;
   random?: RandomSource;
+  /** The game stepped, so a logged bot throw says which game it hit. */
+  gameId: string;
+  /** Where a rules bot throw is reported. */
+  logger: LoggerPort;
 }
 
 /**
@@ -34,6 +39,8 @@ const sampleEitherSideChoice = (
     return undefined;
   }
   const choice = trySeatChoice({
+    gameId: input.gameId,
+    logger: input.logger,
     random: input.random,
     seat,
     state: input.state,

@@ -1,7 +1,16 @@
 import { whiteInGameWsContract } from '@classicalmoser/prevail-contracts';
 import type { GameSessionOutbound } from '@ports';
 import assert from 'node:assert/strict';
-import { blackArmyId, miniArmy, liveGameStore, whiteArmyId } from '@testing';
+import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
+import { enqueue } from '@application/composable/game-session/session/enqueue';
+import {
+  blackArmyId,
+  miniArmy,
+  liveGameStore,
+  seatConnection,
+  whiteArmyId,
+} from '@testing';
 import { createVsBotGame } from './create-vs-bot-game';
 import { registerSeatConnection } from './register-seat-connection';
 import { sendGameSnapshot } from './send-game-snapshot';
@@ -53,6 +62,51 @@ describe('sendGameSnapshot function', () => {
           structuredClone(messages[0]?.payload),
         ).visibility,
       ).toBe('whiteSeen');
+    },
+  );
+
+  it(
+    'waits for the job already on the game queue before it sends',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // A registered human seat on a fresh vs-bot game.
+      const { store } = liveGameStore({
+        [blackArmyId]: miniArmy(blackArmyId),
+        [whiteArmyId]: miniArmy(whiteArmyId),
+      });
+      const created = await createVsBotGame(store, 'auth0|human-sub', {
+        blackArmyId,
+        gameMode: 'mini',
+        humanSide: 'white',
+        whiteArmyId,
+      });
+      assert.ok(created.success);
+      const { connection, sent } = seatConnection({
+        gameId: created.data,
+        side: 'white',
+        subject: 'auth0|human-sub',
+      });
+      await registerSeatConnection(store, connection);
+      sent.length = 0;
+
+      // A job (standing in for a choice and its bot turns) holds the queue open.
+      const gate = new EventTarget();
+      const held = enqueue(store, created.data, async () => {
+        await once(gate, 'open');
+      });
+
+      // The resync is asked for while that job runs; it must not land mid-job.
+      const resync = sendGameSnapshot(store, connection);
+      await delay(20);
+      expect(sent).toStrictEqual([]);
+
+      // Once the job finishes, the resync sends.
+      gate.dispatchEvent(new Event('open'));
+      await held;
+      await resync;
+      expect(sent).toHaveLength(1);
     },
   );
 });

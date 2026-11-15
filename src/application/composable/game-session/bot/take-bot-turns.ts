@@ -3,6 +3,7 @@ import {
   getLegalPlayerChoiceOptions,
 } from '@classicalmoser/prevail-rules/domain';
 import { setTimeout as delay } from 'node:timers/promises';
+import { describeThrown } from '@utils';
 import type { GameSessionStore } from '../session/game-session-store';
 import { loadAuthoritativeState } from '../session/load-authoritative-state';
 import { otherSide } from '../session/other-side';
@@ -52,10 +53,9 @@ const takeBotTurns = async (
       try {
         expected = getExpectedEvent(state);
       } catch (error) {
-        console.error('takeBotTurns: getExpectedEvent failed', {
-          error,
-          gameId,
-        });
+        store.logger.error(
+          `takeBotTurns: getExpectedEvent failed in game ${gameId}: ${describeThrown(error)}`,
+        );
         return;
       }
       if (expected.actionType !== 'gameEffect') {
@@ -66,6 +66,12 @@ const takeBotTurns = async (
         meta.gameMode,
       );
       if (!advanced.result) {
+        // The engine refusing its own pending effect is a bug, like a refused bot
+        // choice: the bot stops and the human's request still succeeds, so the log
+        // is the only place the failure shows.
+        store.logger.error(
+          `takeBotTurns: advanceUntilPlayerChoice failed in game ${gameId}: ${advanced.errorReason}`,
+        );
         return;
       }
     } else if (!findOwingSeats(options).includes(botSide)) {
@@ -74,13 +80,16 @@ const takeBotTurns = async (
     } else {
       // The rules bot throwing is a bug, not a refusal: stop the bot and leave the
       // human's request successful.
-      const choice = trySeatChoice({ seat: botSide, state });
+      const choice = trySeatChoice({
+        gameId,
+        logger: store.logger,
+        seat: botSide,
+        state,
+      });
       if (choice === undefined) {
-        console.error('takeBotTurns: no bot choice for', {
-          choiceType: options.choiceType,
-          gameId,
-          playerSource: options.playerSource,
-        });
+        store.logger.error(
+          `takeBotTurns: no bot choice in game ${gameId} for ${options.choiceType} (${options.playerSource})`,
+        );
         return;
       }
 
@@ -98,6 +107,11 @@ const takeBotTurns = async (
         choice,
       );
       if (!result.result) {
+        // DESIGN.md, "The bot": a bot choice the rules refuse is a bug, not a
+        // normal refusal, so it is logged; the human's request is left successful.
+        store.logger.error(
+          `takeBotTurns: the engine refused the bot's choice in game ${gameId}: ${result.errorReason}`,
+        );
         return;
       }
       submittedPriorTurn = true;

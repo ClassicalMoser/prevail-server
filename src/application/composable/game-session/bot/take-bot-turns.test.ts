@@ -1,5 +1,84 @@
-import { gameSessionStore } from '@testing';
+import assert from 'node:assert/strict';
+import {
+  applyEvent,
+  createInitialGameState,
+} from '@classicalmoser/prevail-rules/domain';
+import type { AuthoritativeGameState } from '@classicalmoser/prevail-rules/domain';
+import {
+  blackMiniStarterArmy,
+  whiteMiniStarterArmy,
+} from '@classicalmoser/prevail-rules/sampleValues';
+import { gameSessionStore, recordingLogger } from '@testing';
+import type { RecordingLogger } from '@testing';
+import type { GameSessionStore } from '../session/game-session-store';
+import { getSeatChoice } from './get-seat-choice';
 import { takeBotTurns } from './take-bot-turns';
+
+/** A fresh mini game. It opens with white owing its setup. */
+const openingState = createInitialGameState({
+  blackArmy: blackMiniStarterArmy,
+  gameMode: 'mini',
+  whiteArmy: whiteMiniStarterArmy,
+});
+
+/**
+ * Both setups played and nothing drained: the game owes its round-end effect.
+ * The choices come from the bot, the same way a live game reaches this point.
+ */
+const effectPendingState = (): AuthoritativeGameState => {
+  const afterWhite = applyEvent(
+    getSeatChoice({ seat: 'white', state: openingState }),
+    openingState,
+  );
+  const afterBlack = applyEvent(
+    getSeatChoice({ seat: 'black', state: afterWhite }),
+    afterWhite,
+  );
+  assert.ok(afterBlack.visibility === 'authoritative');
+  return afterBlack;
+};
+
+/** The game every case below hosts; the game schema requires a UUID. */
+const gameId = '550e8400-e29b-41d4-a716-446655440010';
+
+/**
+ * A human-vs-bot store whose engine holds `state` for `gameId`; the human is
+ * black, so the bot plays white. Nothing it is asked to write succeeds.
+ */
+const vsBotStoreAt = (
+  state: AuthoritativeGameState,
+): { store: GameSessionStore; logger: RecordingLogger } => {
+  const logger = recordingLogger();
+  const store = gameSessionStore({ logger });
+  store.metaByGameId.set(gameId, {
+    gameMode: 'mini',
+    humanSide: 'black',
+    humanSubject: 'auth0|human',
+    kind: 'vsBot',
+  });
+  vi.mocked(store.enginePorts.gameStorage.getGame).mockResolvedValue({
+    data: {
+      blackArmy: blackMiniStarterArmy,
+      blackPlayer: '550e8400-e29b-41d4-a716-446655440011',
+      gameMode: 'mini',
+      gameState: state,
+      id: gameId,
+      whiteArmy: whiteMiniStarterArmy,
+      whitePlayer: '550e8400-e29b-41d4-a716-446655440012',
+    },
+    result: true,
+  });
+  vi.mocked(store.runner.advanceUntilPlayerChoice).mockResolvedValue({
+    errorReason: 'advance refused',
+    result: false,
+  });
+  vi.mocked(store.runner.handlePlayerChoiceSubmission).mockResolvedValue({
+    errorReason: 'choice refused',
+    result: false,
+  });
+  const built = { logger, store };
+  return built;
+};
 
 describe('takeBotTurns function', () => {
   it(
@@ -15,6 +94,40 @@ describe('takeBotTurns function', () => {
 
       // The engine runner is never touched: no bot turn runs.
       expect(store.runner.advanceUntilPlayerChoice).not.toHaveBeenCalled();
+    },
+  );
+
+  it(
+    'logs the reason when the engine refuses to drain a pending effect',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // The game owes its round-end effect, and the engine refuses to apply it.
+      const { store, logger } = vsBotStoreAt(effectPendingState());
+
+      await takeBotTurns(store, gameId);
+
+      expect(logger.errors).toStrictEqual([
+        'takeBotTurns: advanceUntilPlayerChoice failed in game 550e8400-e29b-41d4-a716-446655440010: advance refused',
+      ]);
+    },
+  );
+
+  it(
+    "logs the reason when the engine refuses the bot's choice",
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // White, the bot, owes its setup at the opening; the engine refuses it.
+      const { store, logger } = vsBotStoreAt(openingState);
+
+      await takeBotTurns(store, gameId);
+
+      expect(logger.errors).toStrictEqual([
+        "takeBotTurns: the engine refused the bot's choice in game 550e8400-e29b-41d4-a716-446655440010: choice refused",
+      ]);
     },
   );
 });

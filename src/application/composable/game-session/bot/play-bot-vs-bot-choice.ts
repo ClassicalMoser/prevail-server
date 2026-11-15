@@ -53,13 +53,18 @@ const playBotVsBotChoice = async (
   const choice =
     options === null
       ? undefined
-      : sampleEitherSideChoice({ options, state: opened.game.gameState });
+      : sampleEitherSideChoice({
+          gameId,
+          logger: store.logger,
+          options,
+          state: opened.game.gameState,
+        });
   if (choice === undefined) {
-    console.error('playBotVsBotChoice: no bot choice for', {
-      choiceType: options?.choiceType,
-      gameId,
-      playerSource: options?.playerSource,
-    });
+    // No choice is a bug in rules or this server, so the log names the prompt
+    // that found no bot choice; the watcher only sees later steps refused.
+    store.logger.error(
+      `playBotVsBotChoice: no bot choice in game ${gameId} for ${options?.choiceType ?? 'no prompt'} (${options?.playerSource ?? 'no player source'})`,
+    );
     meta.stuck = true;
     return 'stuck';
   }
@@ -72,10 +77,9 @@ const playBotVsBotChoice = async (
     choice,
   );
   if (!submitted.result) {
-    console.error('playBotVsBotChoice: bot submit failed', {
-      error: submitted.errorReason,
-      gameId,
-    });
+    store.logger.error(
+      `playBotVsBotChoice: bot submit failed in game ${gameId}: ${submitted.errorReason}`,
+    );
     meta.stuck = true;
     return 'stuck';
   }

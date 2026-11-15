@@ -5,6 +5,7 @@ import type {
 import type {
   GameSeatConnection,
   GameWatchConnection,
+  LoggerPort,
   OwnedArmyStorage,
 } from '@ports';
 import type { GameSessionMeta } from './game-session-meta';
@@ -34,6 +35,11 @@ interface GameSessionStore {
   ownedArmyStorage: OwnedArmyStorage;
   /** Pause between consecutive bot submits so a human can follow the bot's moves. */
   botTurnGapMs: number;
+  /**
+   * Where a bot or engine failure is reported. A refused bot choice is a bug,
+   * not a player's mistake, so it is logged here rather than sent to a socket.
+   */
+  logger: LoggerPort;
 }
 
 export type { GameSessionStore };

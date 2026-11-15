@@ -5,6 +5,7 @@ import type {
 import { defaultRandom } from '@classicalmoser/prevail-rules/domain';
 import type { GameSessionStore } from '@application';
 import type { OwnedArmyStorage } from '@ports';
+import { recordingLogger } from './recording-logger';
 
 /**
  * Stands for armies storage in a test that never reads it; every call is an
@@ -59,6 +60,9 @@ const gameSessionStore = (
   botTurnGapMs: 0,
   connections: new Map(),
   enginePorts: idleEnginePorts(),
+  // A failure is recorded, not printed, so a suite that expects one stays quiet
+  // and one that asserts on it passes its own `recordingLogger`.
+  logger: recordingLogger(),
   metaByGameId: new Map(),
   ownedArmyStorage: idleArmyStorage(),
   runner: idleRunner(),

@@ -1,5 +1,5 @@
 import { createInMemoryEnginePorts } from '@infrastructure';
-import { army, ownedArmyStorage, whiteArmyId } from '@testing';
+import { army, ownedArmyStorage, recordingLogger, whiteArmyId } from '@testing';
 import { createGameSessionUseCases } from './game-session-use-cases';
 
 describe('createGameSessionUseCases function', () => {
@@ -13,6 +13,7 @@ describe('createGameSessionUseCases function', () => {
       const runtime = createGameSessionUseCases({
         botTurnGapMs: 0,
         enginePorts: createInMemoryEnginePorts(),
+        logger: recordingLogger(),
         ownedArmyStorage: ownedArmyStorage({
           [whiteArmyId]: army(whiteArmyId),
         }),

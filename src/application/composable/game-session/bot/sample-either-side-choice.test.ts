@@ -8,6 +8,7 @@ import {
   blackMiniStarterArmy,
   whiteMiniStarterArmy,
 } from '@classicalmoser/prevail-rules/sampleValues';
+import { recordingLogger } from '@testing';
 import { sampleEitherSideChoice } from './sample-either-side-choice';
 
 /** A fresh mini game. It opens with white owing its setup. */
@@ -28,7 +29,12 @@ describe('sampleEitherSideChoice function', () => {
       const options = getLegalPlayerChoiceOptions(openingState);
       assert.ok(options !== null);
 
-      const choice = sampleEitherSideChoice({ options, state: openingState });
+      const choice = sampleEitherSideChoice({
+        gameId: 'game-1',
+        logger: recordingLogger(),
+        options,
+        state: openingState,
+      });
 
       expect(choice).toMatchObject({
         choiceType: 'setupUnits',
@@ -52,6 +58,8 @@ describe('sampleEitherSideChoice function', () => {
       };
 
       const choice = sampleEitherSideChoice({
+        gameId: 'game-1',
+        logger: recordingLogger(),
         options: allDown,
         state: openingState,
       });
