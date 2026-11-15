@@ -1,4 +1,5 @@
 import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
 import Fastify from 'fastify';
 import type { AuthPort, RegisteredWsRoute } from '@ports';
 import { WebSocket } from 'ws';
@@ -148,6 +149,42 @@ describe('websocket route registration', () => {
         type: 'gameSnapshot',
       });
       await server.close();
+    },
+  );
+
+  it(
+    'closes with 1009 a client whose frame is larger than 64 KiB',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // A route that would hand every frame to the game once admitted.
+      const route: RegisteredWsRoute = {
+        auth: { authRequired: true, permissionsRequired: [] },
+        onConnection: async (_wire, socket) => {
+          socket.onMessage(() => {
+            /* The frame's content does not matter to this case. */
+          });
+        },
+        path: '/ws/test-size',
+      };
+      const app = Fastify();
+      await registerWs(app, allowAllAuth, [route]);
+      await app.ready();
+      const client = await app.injectWS('/ws/test-size', {
+        headers: { authorization: 'Bearer good' },
+      });
+      const closeCodes: number[] = [];
+      client.on('close', (code: number) => closeCodes.push(code));
+
+      // One byte over 64 KiB: far larger than any choice or step a client sends.
+      client.send('x'.repeat(64 * 1024 + 1));
+      await delay(200);
+      client.terminate();
+      await app.close();
+
+      // 1009 is the WebSocket code for a message too big to accept.
+      expect(closeCodes).toStrictEqual([1009]);
     },
   );
 });
