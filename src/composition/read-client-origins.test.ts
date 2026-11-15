@@ -32,4 +32,18 @@ describe('readClientOrigins function', () => {
       );
     },
   );
+
+  it(
+    'falls back to the production app alone when unset in production',
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
+
+      // A production process with no setting must not trust a page served
+      // from someone's localhost.
+      expect(readClientOrigins(undefined, 'production')).toStrictEqual([
+        'https://app.prevailgame.com',
+      ]);
+    },
+  );
 });
