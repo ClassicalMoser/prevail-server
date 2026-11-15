@@ -64,4 +64,39 @@ describe('createBotVsBotGame function', () => {
       expect(created).toMatchObject({ status: 400, success: false });
     },
   );
+
+  it(
+    'refuses with 400 naming the white army when a card both armies hold is not playable yet',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // Both armies pass standard composition, but storage says one command
+      // card both lists hold is not certified for the current rules.
+      const { store } = liveGameStore({
+        [blackArmyId]: standardArmy(blackArmyId),
+        [whiteArmyId]: standardArmy(whiteArmyId),
+      });
+      store.ownedArmyStorage = {
+        ...store.ownedArmyStorage,
+        getUnplayableCardIds: async () => ({
+          data: ['22222222-2222-4222-8222-222222222210'],
+          success: true,
+        }),
+      };
+
+      const created = await createBotVsBotGame(store, 'auth0|human', {
+        blackArmyId,
+        gameMode: 'standard',
+        whiteArmyId,
+      });
+
+      // White is checked first, so its copy of the card is the one named.
+      expect(created).toStrictEqual({
+        message: 'White army: Card 1-10 is not playable yet',
+        status: 400,
+        success: false,
+      });
+    },
+  );
 });

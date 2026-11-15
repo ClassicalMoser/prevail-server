@@ -188,4 +188,42 @@ describe('createVsBotGame function', () => {
       });
     },
   );
+
+  it(
+    'refuses with 400 when a card in the bot army is not playable yet',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // Both armies pass mini composition, but storage says the shared unit
+      // type's newest version is not certified for the current rules.
+      const { store } = liveGameStore({
+        [blackArmyId]: miniArmy(blackArmyId),
+        [whiteArmyId]: miniArmy(whiteArmyId),
+      });
+      store.ownedArmyStorage = {
+        ...store.ownedArmyStorage,
+        getUnplayableCardIds: async () => ({
+          data: ['11111111-1111-4111-8111-111111111111'],
+          success: true,
+        }),
+      };
+
+      // The human plays black, so white is the bot's army and is checked first.
+      const created = await createVsBotGame(store, 'auth0|human-sub', {
+        blackArmyId,
+        gameMode: 'mini',
+        humanSide: 'black',
+        whiteArmyId,
+      });
+
+      expect(created).toStrictEqual({
+        message: 'White army: Test Unit is not playable yet',
+        status: 400,
+        success: false,
+      });
+      // Nothing was hosted for a refused game.
+      expect(store.metaByGameId.size).toBe(0);
+    },
+  );
 });
