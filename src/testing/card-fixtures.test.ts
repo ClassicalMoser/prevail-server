@@ -9,14 +9,19 @@ describe('card fixtures', () => {
     expect(commandCardNamingUnits.unitSupport.supportType).toBe('unitType');
   });
 
-  it('pairs a card with its certified flag', { timeout: 5000 }, () => {
-    expect.hasAssertions();
+  it(
+    'pairs a card with its certified flag and version id',
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
 
-    // Pairs a card with a certified flag, the shape the certification query
-    // returns.
-    expect(certificationStatus('card', true)).toStrictEqual({
-      card: 'card',
-      certified: true,
-    });
-  });
+      // Pairs a card with a certified flag, the shape the certification query
+      // returns.
+      expect(certificationStatus('card', true, 'version-1')).toStrictEqual({
+        card: 'card',
+        certified: true,
+        versionId: 'version-1',
+      });
+    },
+  );
 });
