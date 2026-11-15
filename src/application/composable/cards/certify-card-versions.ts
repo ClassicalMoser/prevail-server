@@ -39,6 +39,7 @@ interface CertifyCardVersionsOps<TCard, TContext> {
   // The ids passed below are version ids, of the versions that passed the
   // checks, not card ids: naming the card would certify whatever version is
   // newest at write time.
+  // TODO(wrong): these are version ids now, not card ids; see the comment above.
   /** Stamps these card ids so players may put them in an army. */
   certify: (versionIds: string[]) => Promise<DataErrorSignature<void>>;
   /** The id the certify write and the result lists use for this card. */

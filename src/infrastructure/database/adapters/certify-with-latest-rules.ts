@@ -49,6 +49,7 @@ const certifyWithLatestRules = async (
     return missing;
   }
 
+  // TODO(wrong): the insert certifies the named versions; see the next comment.
   // The insert certifies each card's newest version, so what an author just
   // published becomes buildable once this succeeds.
   // Each id names a version the caller checked, so it is that version, and no

@@ -11,6 +11,7 @@ import type { Sql } from '@infrastructure/database/sql-type';
  */
 
 // Certify the newest version of each named card against one rules version.
+// TODO(wrong): no DISTINCT ON any more; see the comment below.
 // DISTINCT ON picks the highest version per card, because the version an author
 // just published is the one to certify. ON CONFLICT DO NOTHING makes
 // re-certifying idempotent.
