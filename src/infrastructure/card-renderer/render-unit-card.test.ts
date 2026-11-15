@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { createConcurrencyLimit } from './create-concurrency-limit';
 import { renderUnitCard } from './render-unit-card';
 import { recordingLogger, tempUnits } from '@testing';
 
@@ -55,6 +56,7 @@ describe('renderUnitCard function', () => {
           allowedMediaOrigin: 'https://cdn.example',
           assetsDir,
           logger: recordingLogger(),
+          compileLimit: createConcurrencyLimit(2),
         },
       );
 
@@ -88,7 +90,12 @@ describe('renderUnitCard function', () => {
       const result = await renderUnitCard(
         { ...unit, imageUrl: null },
         { bleed: false, format: 'svg', unitImage: false },
-        { allowedMediaOrigin: 'https://cdn.example', assetsDir, logger },
+        {
+          allowedMediaOrigin: 'https://cdn.example',
+          assetsDir,
+          logger,
+          compileLimit: createConcurrencyLimit(2),
+        },
       );
 
       // The author reads a fixed message with no server detail in it.
@@ -101,6 +108,52 @@ describe('renderUnitCard function', () => {
       expect(logger.errors).toStrictEqual([
         'Failed to render unit card: error: file not found /srv/secret/unit.typ',
       ]);
+    },
+  );
+
+  it(
+    'waits for a free compile slot before running Typst',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      const { runTypstCompile } = await import('./run-typst-compile');
+      const unit = tempUnits[0];
+      assert.ok(unit !== undefined);
+      // The shared limit has one slot, and another render is holding it.
+      const compileLimit = createConcurrencyLimit(1);
+      let releaseSlot = (): void => {
+        /* Replaced once the holder starts. */
+      };
+      const holder = compileLimit.run(async () => {
+        await new Promise<void>((resolve) => {
+          releaseSlot = resolve;
+        });
+      });
+
+      const rendering = renderUnitCard(
+        { ...unit, imageUrl: null },
+        { bleed: false, format: 'svg', unitImage: false },
+        {
+          allowedMediaOrigin: 'https://cdn.example',
+          assetsDir,
+          logger: recordingLogger(),
+          compileLimit,
+        },
+      );
+      // Long enough for the workspace to be built and the compile to be queued.
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 100);
+      });
+
+      // Typst has not run while the slot is taken.
+      expect(runTypstCompile).toHaveBeenCalledTimes(0);
+
+      // Once the other render finishes, this one compiles.
+      releaseSlot();
+      await holder;
+      await rendering;
+      expect(runTypstCompile).toHaveBeenCalledTimes(1);
     },
   );
 });
