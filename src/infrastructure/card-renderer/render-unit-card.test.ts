@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { renderUnitCard } from './render-unit-card';
-import { tempUnits } from '@testing';
+import { recordingLogger, tempUnits } from '@testing';
 
 // The Typst compile is stubbed to return a fixed buffer: the real compiler is
 // an external binary, and this test covers only the render's own steps.
@@ -54,6 +54,7 @@ describe('renderUnitCard function', () => {
         {
           allowedMediaOrigin: 'https://cdn.example',
           assetsDir,
+          logger: recordingLogger(),
         },
       );
 
@@ -64,6 +65,42 @@ describe('renderUnitCard function', () => {
         data: Buffer.from('compiled'),
         success: true,
       });
+    },
+  );
+
+  it(
+    'answers a fixed message and logs the Typst error when compile fails',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      const { runTypstCompile } = await import('./run-typst-compile');
+      // Typst fails with stderr that names a server path; that text is for the
+      // operator's log, not for the author who asked for the card.
+      const typstError = Object.assign(new Error('Command failed: typst'), {
+        stderr: 'error: file not found /srv/secret/unit.typ',
+      });
+      vi.mocked(runTypstCompile).mockRejectedValueOnce(typstError);
+      const unit = tempUnits[0];
+      assert.ok(unit !== undefined);
+      const logger = recordingLogger();
+
+      const result = await renderUnitCard(
+        { ...unit, imageUrl: null },
+        { bleed: false, format: 'svg', unitImage: false },
+        { allowedMediaOrigin: 'https://cdn.example', assetsDir, logger },
+      );
+
+      // The author reads a fixed message with no server detail in it.
+      expect(result).toStrictEqual({
+        message: 'Failed to render unit card',
+        status: 500,
+        success: false,
+      });
+      // The operator's log keeps what Typst said.
+      expect(logger.errors).toStrictEqual([
+        'Failed to render unit card: error: file not found /srv/secret/unit.typ',
+      ]);
     },
   );
 });

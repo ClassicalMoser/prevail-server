@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { renderCommandCard } from './render-command-card';
-import { tempCommandCards } from '@testing';
+import { recordingLogger, tempCommandCards } from '@testing';
 
 // The Typst compile is stubbed to return a fixed buffer: the real compiler is
 // an external binary, and this test covers only the render's own steps.
@@ -54,7 +54,7 @@ describe('renderCommandCard function', () => {
         // SVG output with no bleed and no unit image, which a command card does
         // not have.
         { bleed: false, format: 'svg', unitImage: false },
-        { assetsDir },
+        { assetsDir, logger: recordingLogger() },
       );
 
       // The compiler runs once for the card.
@@ -64,6 +64,42 @@ describe('renderCommandCard function', () => {
         data: Buffer.from('compiled'),
         success: true,
       });
+    },
+  );
+
+  it(
+    'answers a fixed message and logs the Typst error when compile fails',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      const { runTypstCompile } = await import('./run-typst-compile');
+      // Typst fails with stderr that names a server path; that text is for the
+      // operator's log, not for the author who asked for the card.
+      const typstError = Object.assign(new Error('Command failed: typst'), {
+        stderr: 'error: file not found /srv/secret/command.typ',
+      });
+      vi.mocked(runTypstCompile).mockRejectedValueOnce(typstError);
+      const card = tempCommandCards[0];
+      assert.ok(card !== undefined);
+      const logger = recordingLogger();
+
+      const result = await renderCommandCard(
+        card,
+        { bleed: false, format: 'svg', unitImage: false },
+        { assetsDir, logger },
+      );
+
+      // The author reads a fixed message with no server detail in it.
+      expect(result).toStrictEqual({
+        message: 'Failed to render command card',
+        status: 500,
+        success: false,
+      });
+      // The operator's log keeps what Typst said.
+      expect(logger.errors).toStrictEqual([
+        'Failed to render command card: error: file not found /srv/secret/command.typ',
+      ]);
     },
   );
 });
