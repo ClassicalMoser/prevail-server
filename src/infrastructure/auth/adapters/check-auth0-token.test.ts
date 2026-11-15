@@ -122,4 +122,25 @@ describe('checkAuth0Token function', () => {
       expect(logger.errors).toHaveLength(1);
     },
   );
+
+  it(
+    'logs why Auth0 refused a token, without the token',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // The SDK reports an unreachable key set as a refusal too, so the reason
+      // is the only trace an outage leaves.
+      const logger = recordingLogger();
+      const verify = refusing(new VerifyAccessTokenError('fetch failed'));
+      await checkAuth0Token(verify, logger, 'secret-token', {
+        authRequired: true,
+        permissionsRequired: [],
+      });
+
+      expect(logger.warnings).toStrictEqual([
+        'Auth0 refused an access token: fetch failed',
+      ]);
+    },
+  );
 });

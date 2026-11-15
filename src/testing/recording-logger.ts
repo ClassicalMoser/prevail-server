@@ -3,6 +3,8 @@ import type { LoggerPort } from '@ports';
 /** A logger that keeps what it was told, so a test can read it back. */
 interface RecordingLogger extends LoggerPort {
   errors: string[];
+  /** Warnings, for suites that check a refusal leaves a trace. */
+  warnings: string[];
 }
 
 /**
@@ -15,6 +17,7 @@ interface RecordingLogger extends LoggerPort {
  */
 const recordingLogger = (): RecordingLogger => {
   const errors: string[] = [];
+  const warnings: string[] = [];
   const logger: RecordingLogger = {
     error: (message): void => {
       errors.push(message);
@@ -23,9 +26,12 @@ const recordingLogger = (): RecordingLogger => {
     info: (): void => {
       /* Dropped: no suite asserts on info. */
     },
-    warn: (): void => {
-      /* Dropped: no suite asserts on warnings. */
+    // Kept since checkAuth0Token's suite asserts that a refused token is
+    // logged; before that no suite read warnings.
+    warn: (message): void => {
+      warnings.push(message);
     },
+    warnings,
   };
   return logger;
 };
