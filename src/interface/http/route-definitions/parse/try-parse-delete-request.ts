@@ -4,7 +4,7 @@ import type { ParseResult } from './parse-result';
 import { tryParseParamsQuery } from './try-parse-params-query';
 
 /**
- * Parse a DELETE wire request into typed params, query, and headers.
+ * Parse a DELETE wire request into typed params and query.
  *
  * @param wire - Raw Fastify request fields.
  * @param validators - DELETE contract validators.
@@ -17,20 +17,10 @@ const tryParseDeleteRequest = <
   wire: WireRouteRequest,
   validators: DeleteRouteValidators<TParams, TQuery>,
 ): ParseResult<GetRouteRequest<TParams, TQuery>> => {
-  // A DELETE has no body to parse; params and query are checked, and the headers
-  // are carried through beside them for the handler.
+  // A DELETE has no body to parse; params and query are checked. The headers
+  // stay at the edge, where auth has already read them.
   const parsed = tryParseParamsQuery(wire, validators);
-  if (!parsed.ok) {
-    return parsed;
-  }
-
-  return {
-    ok: true,
-    value: {
-      ...parsed.value,
-      headers: wire.headers,
-    },
-  };
+  return parsed;
 };
 
 export { tryParseDeleteRequest };

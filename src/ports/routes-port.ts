@@ -30,12 +30,16 @@ interface WireRouteRequest {
   auth?: RequestAuth;
 }
 
-/** Validated request for routes that accept a body (POST, PUT, PATCH). */
+/**
+ * Validated request for routes that accept a body (POST, PUT, PATCH).
+ *
+ * No headers: the edge settles auth before the handler runs and hands it the
+ * verified subject, so a handler never holds the bearer token.
+ */
 interface RouteRequest<TParams, TQuery, TBody> {
   params: TParams;
   query: TQuery;
   body: TBody;
-  headers: Readonly<Record<string, string | undefined>>;
 }
 
 /**
@@ -47,7 +51,6 @@ interface RouteRequest<TParams, TQuery, TBody> {
 interface GetRouteRequest<TParams, TQuery> {
   params: TParams;
   query: TQuery;
-  headers: Readonly<Record<string, string | undefined>>;
 }
 
 /** Handler for POST, PUT, and PATCH routes. */

@@ -53,7 +53,6 @@ const tryParseBodyRouteRequest = <
       params: paramsResult.data,
       query: queryResult.data,
       body: bodyResult.data,
-      headers: wire.headers,
     },
   };
 };
