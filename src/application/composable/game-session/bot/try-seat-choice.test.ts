@@ -3,6 +3,7 @@ import {
   blackMiniStarterArmy,
   whiteMiniStarterArmy,
 } from '@classicalmoser/prevail-rules/sampleValues';
+import { recordingLogger } from '@testing';
 import { trySeatChoice } from './try-seat-choice';
 
 /** A fresh mini game. It opens with white owing its setup. */
@@ -20,14 +21,38 @@ describe('trySeatChoice function', () => {
       expect.hasAssertions();
 
       // Silence and capture the error log; the failure is reported, not thrown to the caller.
-      const logged = vi.spyOn(console, 'error').mockReturnValue(undefined);
+      const logger = recordingLogger();
       // Black owes nothing at the opening, so the rules bot throws.
-      const choice = trySeatChoice({ seat: 'black', state: openingState });
+      const choice = trySeatChoice({
+        gameId: 'game-1',
+        logger,
+        seat: 'black',
+        state: openingState,
+      });
 
       expect(choice).toBeUndefined();
-      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logger.errors).toHaveLength(1);
+    },
+  );
 
-      logged.mockRestore();
+  it(
+    'names the seat and the game in the logged line',
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
+
+      // Black owes nothing at the opening, so the rules bot throws.
+      const logger = recordingLogger();
+      trySeatChoice({
+        gameId: 'game-1',
+        logger,
+        seat: 'black',
+        state: openingState,
+      });
+
+      expect(logger.errors[0]).toContain(
+        'trySeatChoice: the rules bot threw for black in game game-1',
+      );
     },
   );
 });

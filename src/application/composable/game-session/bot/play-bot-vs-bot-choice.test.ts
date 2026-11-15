@@ -1,4 +1,9 @@
-import { gameSessionStore } from '@testing';
+import type { GameRunner } from '@classicalmoser/prevail-rules/application';
+import {
+  gameSessionStore,
+  hostedBotVsBotGame,
+  recordingLogger,
+} from '@testing';
 import { playBotVsBotChoice } from './play-bot-vs-bot-choice';
 
 describe('playBotVsBotChoice function', () => {
@@ -34,4 +39,33 @@ describe('playBotVsBotChoice function', () => {
     // A stuck game stays stopped: the engine is never asked to take another choice.
     expect(store.runner.handlePlayerChoiceSubmission).not.toHaveBeenCalled();
   });
+
+  it(
+    "logs the reason when the engine refuses the bot's choice",
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // A fresh bot-vs-bot game opens at white's setup; the engine is made to refuse it.
+      const { store, gameId } = await hostedBotVsBotGame();
+      const logger = recordingLogger();
+      store.logger = logger;
+      store.runner = {
+        ...store.runner,
+        handlePlayerChoiceSubmission: vi
+          .fn<GameRunner['handlePlayerChoiceSubmission']>()
+          .mockResolvedValue({
+            errorReason: 'choice refused',
+            result: false,
+          }),
+      };
+
+      const played = await playBotVsBotChoice(store, gameId);
+
+      expect(played).toBe('stuck');
+      expect(logger.errors).toStrictEqual([
+        `playBotVsBotChoice: bot submit failed in game ${gameId}: choice refused`,
+      ]);
+    },
+  );
 });
