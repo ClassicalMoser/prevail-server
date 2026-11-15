@@ -8,10 +8,11 @@
     "build": "tsdown",
     "start": "node --env-file=.env dist/main.js",
     "typecheck": "tsc --noEmit && tsc -p scripts",
-    "fmt": "oxfmt .",
+    "fmt": "oxfmt --write .",
+    "fmt:check": "oxfmt --check .",
     "lint": "oxlint .",
     "lint:fix": "oxlint . --fix",
-    "validate": "oxlint . && oxfmt . && tsc --noEmit && tsc -p scripts",
+    "validate": "oxlint . --deny-warnings && oxfmt --check . && tsc --noEmit && tsc -p scripts",
     "check:commentary": "tsx scripts/main.ts commentary",
     "test": "vitest"
   },

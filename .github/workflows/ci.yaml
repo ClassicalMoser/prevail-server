@@ -1,0 +1,60 @@
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+# The server links prevail-rules and prevail-contracts from sibling checkouts
+# (`link:../prevail-*` in package.json), so CI lays the three repos out side by
+# side, builds the two packages, then runs the server's own gate. A private
+# sibling needs PREVAIL_REPOS_TOKEN, a token with read access to it.
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: prevail-server
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ClassicalMoser/prevail-rules
+          path: prevail-rules
+          token: ${{ secrets.PREVAIL_REPOS_TOKEN || github.token }}
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ClassicalMoser/prevail-contracts
+          path: prevail-contracts
+          token: ${{ secrets.PREVAIL_REPOS_TOKEN || github.token }}
+
+      - uses: pnpm/action-setup@v5
+        with:
+          package_json_file: prevail-server/package.json
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+
+      # Rules first: contracts links it.
+      - name: Build prevail-rules
+        working-directory: prevail-rules
+        run: pnpm install --frozen-lockfile && pnpm build
+
+      - name: Build prevail-contracts
+        working-directory: prevail-contracts
+        run: pnpm install --frozen-lockfile && pnpm build
+
+      - name: Install dependencies
+        working-directory: prevail-server
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate
+        working-directory: prevail-server
+        run: pnpm validate
+
+      - name: Test
+        working-directory: prevail-server
+        run: pnpm test --run

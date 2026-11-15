@@ -45,7 +45,7 @@ const recordedSql = (
     const answered = typeof rows === 'function' ? rows(text) : rows;
     // Rows are copied so a query that mutates its result cannot change the
     // test's fixture.
-    const produced = answered.map((row) => ({ ...row }));
+    const produced = answered.map((row) => structuredClone(row));
     const resolved = Promise.resolve(produced);
     return resolved;
   };
