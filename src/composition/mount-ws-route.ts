@@ -22,6 +22,10 @@ const mountWsRoute = (
   route: RegisteredWsRoute,
 ): void => {
   app.get(route.path, { websocket: true }, async (socket, request) => {
+    // Listeners go on before the first await: `ws` drops a frame or a close that
+    // arrives with no listener, and a player may send while the token is checked.
+    const adapted = adaptWsSocket(socket);
+
     // One string per header, so the token and any other header read as a single value.
     const headers = normalizeRequestHeaders(request.headers);
 
@@ -46,7 +50,7 @@ const mountWsRoute = (
     // before admitting the client.
     await route.onConnection(
       { auth, headers, params: request.params },
-      adaptWsSocket(socket),
+      adapted,
     );
   });
 };

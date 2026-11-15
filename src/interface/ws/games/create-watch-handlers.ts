@@ -9,6 +9,7 @@ import type {
   WsOpenResult,
   WsWatchConnectionContext,
 } from '@ports';
+import { toMessageRefusal } from './to-message-refusal';
 
 /**
  * A use-case envelope as a watcher message result.
@@ -22,12 +23,14 @@ const toWatchMessageResult = (
   // A step that plays nothing (game over, stuck) goes back to the watcher as
   // stepRejected with the use case's message.
   if (!result.success) {
+    // TODO(composition): this and toSeatMessageResult differ only
+    // in the key (choiceRejected for a seat, stepRejected for a watcher), which
+    // SeatMessageResult and WatchMessageResult fix in @ports; one function needs
+    // those two port types to share a key.
+    const refusal = toMessageRefusal(result);
     const rejected: WatchMessageResult = {
       ok: false,
-      stepRejected: {
-        errorReason: result.message,
-        result: false,
-      },
+      stepRejected: refusal,
     };
     return rejected;
   }

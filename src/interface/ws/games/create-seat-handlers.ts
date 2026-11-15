@@ -10,6 +10,7 @@ import type {
   WsOpenResult,
   WsSeatConnectionContext,
 } from '@ports';
+import { toMessageRefusal } from './to-message-refusal';
 
 /**
  * A use-case envelope as a seat message result.
@@ -23,12 +24,14 @@ const toSeatMessageResult = (
   // A refused choice goes back to that seat as choiceRejected with the use
   // case's message, leaving its state unchanged.
   if (!result.success) {
+    // TODO(composition): this and toWatchMessageResult differ only
+    // in the key (choiceRejected for a seat, stepRejected for a watcher), which
+    // SeatMessageResult and WatchMessageResult fix in @ports; one function needs
+    // those two port types to share a key.
+    const refusal = toMessageRefusal(result);
     const rejected: SeatMessageResult = {
       ok: false,
-      choiceRejected: {
-        errorReason: result.message,
-        result: false,
-      },
+      choiceRejected: refusal,
     };
     return rejected;
   }

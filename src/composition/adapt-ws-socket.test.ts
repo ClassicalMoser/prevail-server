@@ -72,6 +72,65 @@ describe('adaptWsSocket function', () => {
     },
   );
 
+  it(
+    'hands frames that arrived before any handler to the first handler, in order',
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
+
+      // Two frames arrive while the upgrade is still being authenticated and the
+      // seat registered, so no route handler exists yet.
+      const { socket, fireMessage } = fakeUpgradedSocket();
+      const adapted = adaptWsSocket(socket);
+      fireMessage(Buffer.from('first'));
+      fireMessage(Buffer.from('second'));
+      // The route registers its handler once the client is admitted.
+      const received: string[] = [];
+      adapted.onMessage((text) => received.push(text));
+
+      // Neither frame was dropped, and they arrive in the order they were sent.
+      expect(received).toStrictEqual(['first', 'second']);
+    },
+  );
+
+  it(
+    'closes with 1008 when a seventeenth frame arrives before any handler',
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
+
+      // Seventeen frames arrive and no route handler is registered.
+      const { socket, fireMessage, closed } = fakeUpgradedSocket();
+      adaptWsSocket(socket);
+      for (let index = 0; index < 17; index += 1) {
+        fireMessage(Buffer.from('{}'));
+      }
+
+      // The client is closed as a policy violation rather than held in memory.
+      expect(closed).toStrictEqual([
+        [1008, 'Too many messages before admission'],
+      ]);
+    },
+  );
+
+  it(
+    'calls a close handler registered after the socket already closed',
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
+
+      // The client leaves while the route is still registering it.
+      const { socket, fireClose } = fakeUpgradedSocket();
+      const adapted = adaptWsSocket(socket);
+      fireClose();
+      const closedFor: string[] = [];
+      adapted.onClose(() => closedFor.push('left'));
+
+      // The late handler still runs, so the seat leaves the fan-out set.
+      expect(closedFor).toStrictEqual(['left']);
+    },
+  );
+
   it('writes and closes through the socket', { timeout: 5000 }, () => {
     expect.hasAssertions();
 

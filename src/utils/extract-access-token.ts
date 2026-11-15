@@ -1,3 +1,5 @@
+import { extractBearerToken } from './extract-bearer-token';
+
 /**
  * Resolves a bearer token from Authorization, or `access_token` query for
  * browser WebSocket upgrades (which cannot set Authorization headers).
@@ -8,16 +10,11 @@ const extractAccessToken = (
 ): string | undefined => {
   // The header wins when present and well formed; otherwise fall back to the
   // query value a browser socket must use.
-  const authorization = headers.authorization ?? headers.Authorization;
-  if (authorization !== undefined) {
-    const [scheme, token] = authorization.split(' ');
-    if (
-      scheme?.toLowerCase() === 'bearer' &&
-      token !== undefined &&
-      token !== ''
-    ) {
-      return token;
-    }
+  // The header is read the same way HTTP reads it, so a token a socket sends in
+  // Authorization is accepted or ignored exactly as a request's would be.
+  const headerToken = extractBearerToken(headers);
+  if (headerToken !== undefined) {
+    return headerToken;
   }
 
   // Query fallback: browsers cannot set Authorization on a socket upgrade. A token

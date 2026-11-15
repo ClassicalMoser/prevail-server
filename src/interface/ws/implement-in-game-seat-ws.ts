@@ -13,28 +13,10 @@ import type {
   WireWsConnection,
   WsSeatConnectionContext,
 } from '@ports';
-import type { FailValidationResult } from '@classicalmoser/prevail-rules/domain';
 import { createInboundHandler } from './create-inbound-handler';
 import type { InboundHandler } from './create-inbound-handler';
 import { implementWsRoute } from './implement-ws-route';
-import type { WsOutcome } from './ws-types';
-
-/**
- * Rename a seat handler's refusal to the shared outcome shape.
- *
- * @param result - What the seat handler answered.
- * @returns The same answer, with the refusal under `rejection`.
- */
-const toOutcome = (
-  result: { ok: true } | { ok: false; choiceRejected: FailValidationResult },
-): WsOutcome => {
-  // Handlers speak choiceRejected; the shared route code speaks rejection.
-  if (result.ok) {
-    return { ok: true };
-  }
-  const refused: WsOutcome = { ok: false, rejection: result.choiceRejected };
-  return refused;
-};
+import { toWsOutcome } from './to-ws-outcome';
 
 /**
  * Build one registered WebSocket route from an in-game seat contract.
@@ -95,7 +77,7 @@ const implementInGameSeatWs = <
         choice,
         connectionHandle,
       );
-      const outcome = toOutcome(result);
+      const outcome = toWsOutcome(result);
       return outcome;
     },
     schema: contract.validators.inbound.playerChoice,
@@ -112,7 +94,7 @@ const implementInGameSeatWs = <
         context,
         connectionHandle,
       );
-      const outcome = toOutcome(result);
+      const outcome = toWsOutcome(result);
       return outcome;
     },
     schema: contract.validators.inbound.requestGameSnapshot,

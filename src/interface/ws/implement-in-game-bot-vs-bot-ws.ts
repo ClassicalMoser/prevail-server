@@ -14,28 +14,10 @@ import type {
   WireWsConnection,
   WsWatchConnectionContext,
 } from '@ports';
-import type { FailValidationResult } from '@classicalmoser/prevail-rules/domain';
 import { createInboundHandler } from './create-inbound-handler';
 import type { InboundHandler } from './create-inbound-handler';
 import { implementWsRoute } from './implement-ws-route';
-import type { WsOutcome } from './ws-types';
-
-/**
- * Rename a watcher handler's refusal to the shared outcome shape.
- *
- * @param result - What the watcher handler answered.
- * @returns The same answer, with the refusal under `rejection`.
- */
-const toOutcome = (
-  result: { ok: true } | { ok: false; stepRejected: FailValidationResult },
-): WsOutcome => {
-  // Handlers speak stepRejected; the shared route code speaks rejection.
-  if (result.ok) {
-    return { ok: true };
-  }
-  const refused: WsOutcome = { ok: false, rejection: result.stepRejected };
-  return refused;
-};
+import { toWsOutcome } from './to-ws-outcome';
 
 /**
  * Build one registered WebSocket route from the bot-vs-bot contract.
@@ -88,7 +70,7 @@ const implementInGameBotVsBotWs = <
     emptyPayloadAllowed: true,
     run: async (_data, context, connectionHandle) => {
       const result = await handlers.onStep(context, connectionHandle);
-      const outcome = toOutcome(result);
+      const outcome = toWsOutcome(result);
       return outcome;
     },
     schema: contract.validators.inbound.step,
@@ -105,7 +87,7 @@ const implementInGameBotVsBotWs = <
         context,
         connectionHandle,
       );
-      const outcome = toOutcome(result);
+      const outcome = toWsOutcome(result);
       return outcome;
     },
     schema: contract.validators.inbound.requestGameSnapshot,
