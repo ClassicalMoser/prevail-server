@@ -17,6 +17,16 @@ const readAllowedMediaOrigin = (
   if (!URL.canParse(origin)) {
     throw new Error('ALLOWED_MEDIA_ORIGIN must be a valid URL origin');
   }
+  // Artwork is fetched over http(s), and the renderer compares origins only:
+  // another scheme could never match a fetch, and a path would be silently
+  // ignored, letting an author reach the whole host when one folder was meant.
+  const url = new URL(origin);
+  const isWebScheme = url.protocol === 'https:' || url.protocol === 'http:';
+  const isBareOrigin =
+    url.pathname === '/' && url.search === '' && url.hash === '';
+  if (!isWebScheme || !isBareOrigin) {
+    throw new Error('ALLOWED_MEDIA_ORIGIN must be an http or https origin');
+  }
   return origin;
 };
 

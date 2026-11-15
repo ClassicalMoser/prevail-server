@@ -8,4 +8,9 @@ export interface StoragePort {
   unitCardStorage: UnitCardStorage;
   ownedArmyStorage: OwnedArmyStorage;
   userStorage: UserStorage;
+  /**
+   * Release the database connections once the server has stopped taking
+   * requests, so a shutdown ends instead of waiting on idle connections.
+   */
+  close: () => Promise<void>;
 }

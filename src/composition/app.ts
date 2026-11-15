@@ -39,7 +39,10 @@ const logger: LoggerPort = {
 const connectionString = requireEnv(process.env, 'DB_CONNECTION_STRING');
 const auth0Domain = requireEnv(process.env, 'AUTH0_DOMAIN');
 const auth0Audience = requireEnv(process.env, 'AUTH0_AUDIENCE');
-const clientOrigins = readClientOrigins(process.env.CLIENT_ORIGINS);
+const clientOrigins = readClientOrigins(
+  process.env.CLIENT_ORIGINS,
+  process.env.NODE_ENV,
+);
 const allowedMediaOrigin = readAllowedMediaOrigin(process.env);
 const cardRendererAssetsDir = resolveCardRendererAssetsDir(
   process.env.CARD_RENDERER_ASSETS_DIR,
@@ -61,6 +64,10 @@ const assetStorage = createAssetStorage({
 // Built once; live games read the creator's owned armies from this same
 // storage when a game is created.
 const dbRoot: StoragePort = createDbRoot(logger, connectionString);
+// Closing the app (on shutdown) releases the pool after the last request.
+app.addHook('onClose', async () => {
+  await dbRoot.close();
+});
 
 // One verifier for both transports: HTTP and the WebSocket upgrade refuse the
 // same tokens for the same reasons.

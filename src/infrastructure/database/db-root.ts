@@ -22,7 +22,12 @@ const createDbRoot = (
 ): StoragePort => {
   const sql: Sql = postgres(connectionString);
   const userStorage = createUserStorage(logger, sql);
+  const close = async (): Promise<void> => {
+    // Waits for queries in flight, then closes every pooled connection.
+    await sql.end();
+  };
   return {
+    close,
     commandCardStorage: createCommandCardStorage(logger, sql),
     unitCardStorage: createUnitCardStorage(logger, sql),
     userStorage,
