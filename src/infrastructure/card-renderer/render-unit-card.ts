@@ -15,7 +15,7 @@ const UNIT_CARD_RENDER_FAILED = 'Failed to render unit card';
 const resolveUnitImage = async (
   workspaceDir: string,
   imageUrl: string | null,
-  allowedMediaOrigin: string,
+  deps: UnitCardRendererDeps,
 ): Promise<DataErrorSignature<boolean>> => {
   // A unit with no artwork still renders; the template draws it without an
   // image because `unitImage` is false.
@@ -29,7 +29,8 @@ const resolveUnitImage = async (
   const fetched = await fetchUnitArtwork(
     imageUrl,
     destinationPath,
-    allowedMediaOrigin,
+    deps.allowedMediaOrigin,
+    deps.logger,
   );
   return fetched;
 };
@@ -62,7 +63,7 @@ const renderUnitCard = async (
     const unitImageResult = await resolveUnitImage(
       workspaceDir,
       unitType.imageUrl,
-      deps.allowedMediaOrigin,
+      deps,
     );
     if (!unitImageResult.success) {
       return unitImageResult;
