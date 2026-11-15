@@ -16,13 +16,14 @@ import { registerHttp } from './register-http';
 import { registerWs } from './register-ws';
 import { createCorsOptions } from './cors-options';
 import { createFanoutEnginePorts } from './create-fanout-engine-ports';
+import { createLoggerOptions } from './logger-options';
 import { readAllowedMediaOrigin } from './read-allowed-media-origin';
 import { readClientOrigins } from './read-client-origins';
 import { requireEnv } from './require-env';
 import { resolveCardRendererAssetsDir } from './resolve-card-renderer-assets-dir';
 
 /** Process-wide Fastify instance; configured by {@link configureApp}. */
-const app = FastifyInstance({ logger: true });
+const app = FastifyInstance({ logger: createLoggerOptions() });
 
 // Inner layers log through this port, so every layer shares Fastify's one
 // log stream and format.
