@@ -45,7 +45,9 @@ interface RegisteredWsRoute {
     socket: {
       send: (data: string) => void;
       close: (code?: number, reason?: string) => void;
+      /** Frames sent before the first handler is registered are handed to it, in order. */
       onMessage: (handler: (raw: string) => void) => void;
+      /** A handler registered after the socket closed runs at once. */
       onClose: (handler: () => void) => void;
     },
   ) => Promise<void>;

@@ -62,6 +62,21 @@ const implementWsRoute = <TParams, TContext, THandle>(input: {
       socket.send(JSON.stringify(message));
     };
 
+    // Registration can wait seconds in the game's queue (bot turns pause between
+    // choices), and the client may leave meanwhile. The close is heard from now
+    // on; the game is told once there is a registered connection to remove.
+    const presence: {
+      left: boolean;
+      opened: { connectionHandle: THandle } | undefined;
+    } = { left: false, opened: undefined };
+    // A closed socket must leave the game's fan-out set.
+    socket.onClose(() => {
+      presence.left = true;
+      if (presence.opened !== undefined) {
+        input.close(context, presence.opened.connectionHandle);
+      }
+    });
+
     // Opening registers the client with the game and may send its first snapshot.
     const opened = await openWsConnection({
       logger: input.logger,
@@ -75,9 +90,18 @@ const implementWsRoute = <TParams, TContext, THandle>(input: {
       return;
     }
     const { connectionHandle } = opened;
+    // The client left while it was being registered: registration still
+    // finished, so take it straight back out, or the game would keep sending to
+    // a dead socket.
+    if (presence.left) {
+      input.close(context, connectionHandle);
+      return;
+    }
+    presence.opened = { connectionHandle };
 
     // Only after the open succeeded does the client's traffic reach the route,
-    // so a refused client never gets a message handled.
+    // so a refused client never gets a message handled. Frames the client sent
+    // before this point were held by the socket and are handed over now, in order.
     socket.onMessage((raw) => {
       routeWsMessage({
         connectionHandle,
@@ -89,11 +113,6 @@ const implementWsRoute = <TParams, TContext, THandle>(input: {
         rejectedType: input.rejectedType,
         sendJson,
       });
-    });
-
-    // A closed socket must leave the game's fan-out set.
-    socket.onClose(() => {
-      input.close(context, connectionHandle);
     });
   };
 
