@@ -1,11 +1,8 @@
 import type { ErrorSignature, RequestAuth } from '@ports';
+import { unauthorized } from '@ports';
 
 /** Shared 401 envelope when a protected route has no verified subject. */
-const missingAuth: ErrorSignature = {
-  success: false,
-  message: 'Unauthorized',
-  status: 401,
-};
+const missingAuth: ErrorSignature = unauthorized;
 
 /**
  * Read the auth subject from a wire request, if present.

@@ -1,12 +1,7 @@
 import type { AuthRequired } from '@classicalmoser/prevail-contracts';
 import type { AuthPort, ErrorSignature } from '@ports';
+import { unauthorized } from '@ports';
 import { extractBearerToken } from '@utils';
-
-const unauthorized: ErrorSignature = {
-  success: false,
-  message: 'Unauthorized',
-  status: 401,
-};
 
 /**
  * Check the bearer token of a request to a route that needs auth.

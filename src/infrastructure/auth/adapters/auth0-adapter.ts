@@ -8,21 +8,10 @@ import type {
   Permission,
 } from '@classicalmoser/prevail-contracts';
 import { PERMISSIONS } from '@classicalmoser/prevail-contracts';
-import type { AuthPort, ErrorSignature, LoggerPort } from '@ports';
+import type { AuthPort, LoggerPort } from '@ports';
+import { forbidden, unauthorized } from '@ports';
 import { handleError } from '@utils';
 import type { AuthInfrastructureConfig } from '../auth-config';
-
-const unauthorized: ErrorSignature = {
-  success: false,
-  message: 'Unauthorized',
-  status: 401,
-};
-
-const forbidden: ErrorSignature = {
-  success: false,
-  message: 'Forbidden',
-  status: 403,
-};
 
 const toStringArray = (value: unknown): readonly string[] => {
   if (!Array.isArray(value)) {

@@ -11,6 +11,7 @@ export type {
   UserStorage,
 } from './storage';
 export type { AuthPort, AuthSuccess } from './auth';
+export { forbidden, unauthorized } from './auth';
 export type {
   DataSignature,
   DataErrorSignature,
