@@ -7,6 +7,8 @@ import type { CatalogCardListItem } from './catalog-card-list-item';
 interface UnitCardCertificationStatus {
   card: UnitType;
   certified: boolean;
+  /** The stored version `card` was read from; certification stamps this one. */
+  versionId: string;
 }
 
 /** Persistence for unit-card versions; ids are stable across versions. */
@@ -26,8 +28,13 @@ interface UnitCardStorage {
   getLatestUnitCardCertifications: () => Promise<
     DataErrorSignature<UnitCardCertificationStatus[]>
   >;
+  /**
+   * Certify these unit-card versions, by version id, for the latest rules.
+   * The caller names the versions it checked, so a version published while
+   * the checks ran is never certified unchecked.
+   */
   certifyUnitCardVersions: (
-    unitCardIds: string[],
+    unitCardVersionIds: string[],
   ) => Promise<DataErrorSignature<void>>;
 }
 

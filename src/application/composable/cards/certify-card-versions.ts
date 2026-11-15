@@ -6,6 +6,8 @@ interface CardCertificationStatus<TCard> {
   card: TCard;
   /** True once the card may be used in an army. */
   certified: boolean;
+  /** The stored version `card` was read from: the one the checks below judge, and the one certified. */
+  versionId: string;
 }
 
 /**
@@ -34,8 +36,11 @@ interface CertifyCardVersionsOps<TCard, TContext> {
     card: TCard,
     context: TContext,
   ) => Promise<DataErrorSignature<void>>;
+  // The ids passed below are version ids, of the versions that passed the
+  // checks, not card ids: naming the card would certify whatever version is
+  // newest at write time.
   /** Stamps these card ids so players may put them in an army. */
-  certify: (ids: string[]) => Promise<DataErrorSignature<void>>;
+  certify: (versionIds: string[]) => Promise<DataErrorSignature<void>>;
   /** The id the certify write and the result lists use for this card. */
   cardId: (card: TCard) => string;
 }
@@ -87,9 +92,11 @@ const certifyCardVersions = async <TCard, TContext>(
   // Re-check after healing: a card is certified only if every asset is really
   // there, because a card nobody can print must not reach an army.
   const readyToCertify: string[] = [];
-  for (const { card } of schemaValidStatuses) {
+  for (const { card, versionId } of schemaValidStatuses) {
     if (await ops.allAssetsExist(card, context)) {
-      readyToCertify.push(ops.cardId(card));
+      // The version just checked is the one stamped, so a version an author
+      // publishes while this runs is not certified without being checked.
+      readyToCertify.push(versionId);
     }
   }
 

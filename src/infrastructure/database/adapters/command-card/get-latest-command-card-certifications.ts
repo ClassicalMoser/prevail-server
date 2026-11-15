@@ -27,6 +27,9 @@ const getLatestCommandCardCertifications = async (
   const statuses = rows.map((row) => ({
     card: commandCardVersionMapperToDomain(row),
     certified: row.certified,
+    // The version id travels with the card so certification can stamp exactly
+    // the version it checked.
+    versionId: row.command_card_version_id,
   }));
   // Listed in initiative order, the order cards are played in.
   const loaded: DataErrorSignature<CommandCardCertificationStatus[]> = {

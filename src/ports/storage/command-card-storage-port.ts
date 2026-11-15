@@ -7,6 +7,8 @@ import type { CatalogCardListItem } from './catalog-card-list-item';
 interface CommandCardCertificationStatus {
   card: CommandCard;
   certified: boolean;
+  /** The stored version `card` was read from; certification stamps this one. */
+  versionId: string;
 }
 
 /** Persistence for command-card versions; ids are stable across versions. */
@@ -28,8 +30,13 @@ interface CommandCardStorage {
   getLatestCommandCardCertifications: () => Promise<
     DataErrorSignature<CommandCardCertificationStatus[]>
   >;
+  /**
+   * Certify these command-card versions, by version id, for the latest rules.
+   * The caller names the versions it checked, so a version published while
+   * the checks ran is never certified unchecked.
+   */
   certifyCommandCardVersions: (
-    commandCardIds: string[],
+    commandCardVersionIds: string[],
   ) => Promise<DataErrorSignature<void>>;
 }
 
