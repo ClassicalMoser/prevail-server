@@ -54,6 +54,7 @@ const r2Client = createR2Client({
 const assetStorage = createAssetStorage({
   bucket: requireEnv(process.env, 'R2_BUCKET'),
   client: r2Client,
+  logger,
 });
 
 // Built once; live games read the creator's owned armies from this same

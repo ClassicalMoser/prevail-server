@@ -1,15 +1,24 @@
 import type { AssetStorage, DataErrorSignature } from '@ports';
 import type { CardAssetTarget } from './card-asset-keys';
 
+// What an author reads when a rendered card cannot be stored. The vendor's
+// error can name the bucket or account; the asset-storage adapter logs it
+// before rethrowing, so nothing is lost by answering a fixed text.
+const STORE_CARD_ASSET_FAILED = 'Failed to store card asset';
+
 /**
  * Turn a failed asset upload into a storage error envelope.
  *
  * The message is the thrown error's message when there is one, so a renderer
  * or S3 failure stays visible to the use case that asked for the projection.
+ * The upload's thrown message is no longer answered: the asset-storage adapter
+ * logs it, and the envelope carries `STORE_CARD_ASSET_FAILED`, so the use case
+ * still sees the failure while the author reads no vendor detail. A renderer
+ * failure does not pass through here; `putRenderedAsset` returns it as-is.
  */
-const toUploadError = (error: unknown): DataErrorSignature<void> => ({
+const toUploadError = (): DataErrorSignature<void> => ({
   success: false,
-  message: error instanceof Error ? error.message : 'Failed to upload asset',
+  message: STORE_CARD_ASSET_FAILED,
   status: 500,
 });
 
@@ -40,8 +49,8 @@ const putRenderedAsset = async (
   try {
     await assetStorage.putImmutable(target.key, renderResult.data, target.type);
     return { success: true, data: undefined };
-  } catch (error: unknown) {
-    const uploadError = toUploadError(error);
+  } catch {
+    const uploadError = toUploadError();
     return uploadError;
   }
 };
