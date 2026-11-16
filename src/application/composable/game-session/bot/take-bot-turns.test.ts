@@ -8,6 +8,7 @@ import {
   blackMiniStarterArmy,
   whiteMiniStarterArmy,
 } from '@classicalmoser/prevail-rules/sampleValues';
+import type { PortResponse } from '@classicalmoser/prevail-rules/application';
 import { gameSessionStore, recordingLogger } from '@testing';
 import type { RecordingLogger } from '@testing';
 import type { GameSessionStore } from '../session/game-session-store';
@@ -37,6 +38,25 @@ const effectPendingState = (): AuthoritativeGameState => {
   assert.ok(afterBlack.visibility === 'authoritative');
   return afterBlack;
 };
+
+/**
+ * A runner submit that accepts every choice without changing the game, up to
+ * `limit` submits, then refuses; `submitted.count` says how many it saw. The
+ * refusal keeps a bot loop with no cap from running forever.
+ */
+const acceptedUntil =
+  (
+    limit: number,
+    submitted: { count: number },
+  ): (() => Promise<PortResponse<void>>) =>
+  async () => {
+    submitted.count += 1;
+    const response: PortResponse<void> =
+      submitted.count > limit
+        ? { errorReason: 'choice refused', result: false }
+        : { data: undefined, result: true };
+    return response;
+  };
 
 /** The game every case below hosts; the game schema requires a UUID. */
 const gameId = '550e8400-e29b-41d4-a716-446655440010';
@@ -127,6 +147,31 @@ describe('takeBotTurns function', () => {
 
       expect(logger.errors).toStrictEqual([
         "takeBotTurns: the engine refused the bot's choice in game 550e8400-e29b-41d4-a716-446655440010: choice refused",
+      ]);
+    },
+  );
+
+  it(
+    'stops after 1000 passes when the game never reaches the human',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // The bot owes white's setup, and each submit is accepted but changes
+      // nothing, as a rules bug that never hands the turn back would. Past 1500
+      // submits the engine refuses, so a loop with no cap still ends.
+      const { store, logger } = vsBotStoreAt(openingState);
+      const submitted = { count: 0 };
+      vi.mocked(store.runner.handlePlayerChoiceSubmission).mockImplementation(
+        acceptedUntil(1500, submitted),
+      );
+
+      await takeBotTurns(store, gameId);
+
+      // The bot gave up at the cap and said so in the log.
+      expect(submitted.count).toBe(1000);
+      expect(logger.errors).toStrictEqual([
+        "takeBotTurns: stopped after 1000 passes in game 550e8400-e29b-41d4-a716-446655440010 without reaching the human's choice",
       ]);
     },
   );
