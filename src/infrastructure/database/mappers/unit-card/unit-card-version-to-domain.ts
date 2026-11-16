@@ -5,6 +5,7 @@ import type {
   UnitCardVersionDb,
 } from '@infrastructure/database/db-types';
 import { formatVersionTriple } from '../version/format-version-triple';
+import { isStoredUnitTypeDefinition } from './is-stored-unit-type-definition';
 
 /**
  * Rebuild a domain unit type from a version row.
@@ -20,8 +21,12 @@ const unitCardVersionMapperToDomain = (
   version: UnitCardVersionDb,
 ): UnitType => {
   // The definition is JSONB; postgres.js may hand it back as text or object.
+  // It is checked for the fields a unit is read from, so a damaged column
+  // fails here, naming the version, rather than as a unit with no stats.
   const partialUnitType: PartialUnitType = parseIfJson(
     version.unit_card_definition,
+    isStoredUnitTypeDefinition,
+    `unit card version ${version.unit_card_version_id} definition`,
   );
   const versionLabel = formatVersionTriple({
     major: version.version_major,

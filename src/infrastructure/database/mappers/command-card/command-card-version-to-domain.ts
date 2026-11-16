@@ -5,6 +5,7 @@ import type {
   PartialCard,
 } from '@infrastructure/database/db-types';
 import { formatVersionTriple } from '../version/format-version-triple';
+import { isStoredCommandCardDefinition } from './is-stored-command-card-definition';
 
 /**
  * Rebuild a domain command card from a version row.
@@ -21,7 +22,13 @@ const commandCardVersionMapperToDomain = (
   version: CommandCardVersionDb,
 ): CommandCard => {
   // The definition is JSONB; postgres.js may hand it back as text or object.
-  const partialCard: PartialCard = parseIfJson(version.command_card_definition);
+  // It is checked for the fields a card is read from, so a damaged column
+  // fails here, naming the version, rather than as a card with no command.
+  const partialCard: PartialCard = parseIfJson(
+    version.command_card_definition,
+    isStoredCommandCardDefinition,
+    `command card version ${version.command_card_version_id} definition`,
+  );
   const versionLabel = formatVersionTriple({
     major: version.version_major,
     minor: version.version_minor,
