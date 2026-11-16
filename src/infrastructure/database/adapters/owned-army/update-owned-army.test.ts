@@ -105,4 +105,43 @@ describe('updateOwnedArmy function', () => {
       expect(recorded.calls).toHaveLength(1);
     },
   );
+
+  it(
+    'answers 404 for a subject with no local user, and creates none',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // This subject has never built an army, so it has no local user; the
+      // lookup that would create one must not run.
+      const ensureByAuthSub = vi.fn<UserStorage['ensureByAuthSub']>();
+      const strangers: UserStorage = {
+        ensureByAuthSub,
+        getByAuthSub: async () => ({
+          message: 'User not found',
+          status: 404,
+          success: false,
+        }),
+        getByUserId: unused,
+      };
+      const recorded = recordedTransactionSql([{ army_id: 'army-1' }]);
+
+      const result = await updateOwnedArmy(
+        recorded.sql,
+        strangers,
+        'auth0|stranger',
+        'army-1',
+        write,
+      );
+
+      // No user means no armies: the same 404 as an army that is not theirs.
+      expect(result).toStrictEqual({
+        message: 'Army not found',
+        status: 404,
+        success: false,
+      });
+      // Updating someone's army never signs them up.
+      expect(ensureByAuthSub).not.toHaveBeenCalled();
+    },
+  );
 });
