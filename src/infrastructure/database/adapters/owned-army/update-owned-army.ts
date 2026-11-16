@@ -3,13 +3,20 @@ import type { Sql } from '@infrastructure/database/sql-type';
 import { notFound } from '../not-found';
 import { voidSuccess } from '../void-success';
 import { saveOwnedArmy } from './save-owned-army';
+import { unknownArmyCardFailure } from './unknown-army-card-failure';
 import type { OwnedArmySave } from './save-owned-army';
 
+// TODO(wrong): the @returns below omits the 400 for a card the catalog does
+// not hold; the JSDoc paragraph on unknown cards describes it.
 /**
  * Replace an owned army's name and composition.
  *
  * A subject with no local user has no armies, so the lookup is the same one
  * create uses. An army that is missing, archived, or someone else's is 404.
+ *
+ * A card the catalog does not hold is 400, checked before anything is
+ * written. That is existence, not legality: an army naming cards that may
+ * not be played still saves, so it stays visible and repairable.
  *
  * @param sql - postgres.js client.
  * @param userStorage - Resolves the owner from an auth subject.
@@ -29,6 +36,12 @@ const updateOwnedArmy = async (
   const user = await userStorage.ensureByAuthSub(ownerAuthSub);
   if (!user.success) {
     return user;
+  }
+  // Before the transaction: a list naming a card that does not exist would
+  // otherwise fail the join insert's foreign key, and answer 500.
+  const unknownCard = await unknownArmyCardFailure(sql, write);
+  if (unknownCard !== undefined) {
+    return unknownCard;
   }
   const save: OwnedArmySave = { userId: user.data.userId, armyId, write };
   const wrote = await saveOwnedArmy(sql, save);
