@@ -13,13 +13,13 @@ const unused = async (): Promise<never> => {
 };
 
 const users: UserStorage = {
+  ensureByAuthSub: unused,
   // The user lookup resolves the auth subject to user-1, the owner the rename
   // is scoped to.
-  ensureByAuthSub: async () => ({
+  getByAuthSub: async () => ({
     data: { authSub: 'auth0|a', userId: 'user-1' },
     success: true,
   }),
-  getByAuthSub: unused,
   getByUserId: unused,
 };
 

@@ -8,11 +8,18 @@ import type { OwnedArmySave } from './save-owned-army';
 
 // TODO(wrong): the @returns below omits the 400 for a card the catalog does
 // not hold; the JSDoc paragraph on unknown cards describes it.
+// TODO(wrong): the JSDoc's first paragraph says the lookup is the one create
+// uses. It no longer is: create makes a user on first use, and update reads
+// with `getByAuthSub`, as the paragraph after it says.
 /**
  * Replace an owned army's name and composition.
  *
  * A subject with no local user has no armies, so the lookup is the same one
  * create uses. An army that is missing, archived, or someone else's is 404.
+ *
+ * The owner is read with `getByAuthSub`, never created: updating an army is
+ * not a first use, and a subject with no local user owns nothing, so that is
+ * the same 404 as an army that is not theirs.
  *
  * A card the catalog does not hold is 400, checked before anything is
  * written. That is existence, not legality: an army naming cards that may
@@ -33,7 +40,15 @@ const updateOwnedArmy = async (
   write: OwnedArmyWrite,
 ): Promise<DataErrorSignature<void>> => {
   // The save is keyed by local user id; the ownership check lives in the update query.
-  const user = await userStorage.ensureByAuthSub(ownerAuthSub);
+  // Read, not ensure: only a subject who already built something has armies,
+  // and an update must not sign anyone up as a side effect.
+  const user = await userStorage.getByAuthSub(ownerAuthSub);
+  // No local user means no armies, worded like an army that is missing or
+  // someone else's, so the answer does not say whether the subject exists.
+  if (!user.success && user.status === 404) {
+    return notFound('Army not found');
+  }
+  // Any other failure is the user read's own, and its status stands.
   if (!user.success) {
     return user;
   }
