@@ -139,4 +139,29 @@ describe('createBotVsBotGame function', () => {
       expect(store.metaByGameId.size).toBe(5);
     },
   );
+
+  it(
+    'records the creation as activity on the game',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // The clock reads 9 when the creator makes the game.
+      const { store } = liveGameStore({
+        [blackArmyId]: miniArmy(blackArmyId),
+        [whiteArmyId]: miniArmy(whiteArmyId),
+      });
+      store.now = (): number => 9;
+
+      const created = await createBotVsBotGame(store, 'auth0|human', {
+        blackArmyId,
+        gameMode: 'mini',
+        whiteArmyId,
+      });
+      assert.ok(created.success);
+
+      // The new game's ten idle minutes start at its creation.
+      expect(store.lastActivityByGameId.get(created.data)).toBe(9);
+    },
+  );
 });
