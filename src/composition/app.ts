@@ -14,6 +14,7 @@ import type {
   WsRouteRegistry,
 } from '@ports';
 import process from 'node:process';
+import type { S3Client } from '@aws-sdk/client-s3';
 import {
   createR2Client,
   createAssetStorage,
@@ -52,6 +53,12 @@ interface AppSettings {
 interface AppRoutes {
   routes: RouteRegistry;
   wsRoutes: WsRouteRegistry;
+}
+
+/** The R2 store, and the client under it that shutdown must release. */
+interface R2Assets {
+  assetStorage: AssetStorage;
+  r2Client: S3Client;
 }
 
 /** The use cases the routes call: HTTP's root, and the live-game session. */
@@ -113,11 +120,9 @@ const readAppSettings = (env: AppEnv): AppSettings => {
  * @param env - The environment holding the R2 endpoint, keys and bucket.
  * @param logger - Receives R2's error behind a failed upload.
  * @returns The asset storage the card use cases publish through.
+ * The client is returned beside it so `createApp` can release it on close.
  */
-const createR2AssetStorage = (
-  env: AppEnv,
-  logger: LoggerPort,
-): AssetStorage => {
+const createR2AssetStorage = (env: AppEnv, logger: LoggerPort): R2Assets => {
   // Card images and print files live in Cloudflare R2, which speaks the S3 API.
   const r2Client = createR2Client({
     endpoint: requireEnv(env, 'R2_S3_ENDPOINT'),
@@ -130,7 +135,8 @@ const createR2AssetStorage = (
     client: r2Client,
     logger,
   });
-  return assetStorage;
+  const r2Assets: R2Assets = { assetStorage, r2Client };
+  return r2Assets;
 };
 
 /**
@@ -246,7 +252,12 @@ const createApp = async (env: AppEnv): Promise<FastifyApp> => {
   // exists, so a misconfigured start fails without opening anything.
   const settings = readAppSettings(env);
 
-  const assetStorage = createR2AssetStorage(env, logger);
+  const { assetStorage, r2Client } = createR2AssetStorage(env, logger);
+  // Closing the app also releases the R2 client's keep-alive sockets, which
+  // would otherwise hold the process open after a SIGTERM shutdown.
+  app.addHook('onClose', () => {
+    r2Client.destroy();
+  });
 
   // Built once; live games read the creator's owned armies from this same
   // storage when a game is created.
