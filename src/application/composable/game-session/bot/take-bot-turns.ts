@@ -8,6 +8,7 @@ import type { GameSessionStore } from '../session/game-session-store';
 import { loadAuthoritativeState } from '../session/load-authoritative-state';
 import { otherSide } from '../session/other-side';
 import { findOwingSeats } from './find-owing-seats';
+import { MAX_BOT_PASSES } from './max-bot-passes';
 import { trySeatChoice } from './try-seat-choice';
 
 /**
@@ -16,6 +17,8 @@ import { trySeatChoice } from './try-seat-choice';
  * A null legal-options result means a game effect is pending, or the expected
  * event getter threw. Effects are drained only when one is actually expected.
  * Consecutive submits pause by `botTurnGapMs` so the human can follow.
+ * A run stops after `MAX_BOT_PASSES` passes and logs an error, so a game that
+ * never hands the turn back cannot hold its queue forever.
  *
  * @param store - Live-game memory.
  * @param gameId - Game the bot should advance.
@@ -33,7 +36,9 @@ const takeBotTurns = async (
   const botSide = otherSide(meta.humanSide);
   let submittedPriorTurn = false;
 
-  for (;;) {
+  // Each pass plays one bot choice or drains one run of effects. The cap ends a
+  // run that never reaches the human's decision, which is a bug.
+  for (let pass = 0; pass < MAX_BOT_PASSES; pass += 1) {
     // Reload each pass: every submit and drained effect changes the game, and the
     // bot must choose against the stored state.
     const state = await loadAuthoritativeState(store, gameId, meta.gameMode);
@@ -117,6 +122,11 @@ const takeBotTurns = async (
       submittedPriorTurn = true;
     }
   }
+  // The cap was reached: the bot stops, the human's request still succeeds, and
+  // the log is where the bug shows, as for a refused bot choice.
+  store.logger.error(
+    `takeBotTurns: stopped after ${MAX_BOT_PASSES} passes in game ${gameId} without reaching the human's choice`,
+  );
 };
 
 export { takeBotTurns };
