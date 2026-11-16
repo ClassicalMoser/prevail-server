@@ -1,9 +1,68 @@
+import { once } from 'node:events';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { recordingLogger } from '@testing';
 
 const { fetchUnitArtwork } = await import('./fetch-unit-artwork');
+
+/**
+ * Stand in for a media host that never answers: wait until the request's
+ * signal aborts, then fail the way fetch does, with the signal's reason.
+ */
+const hangUntilAborted = async (
+  _url: string,
+  init?: RequestInit,
+): Promise<Response> => {
+  const signal = init?.signal;
+  // Without a signal the request could hang for good, which is the fault
+  // the timeout is there to prevent.
+  if (signal === undefined || signal === null) {
+    throw new Error('fetch was called without a signal');
+  }
+  await once(signal, 'abort');
+  signal.throwIfAborted();
+  throw new Error('the signal fired without aborting');
+};
+
+/** What the media host's body stream reports about how it was read. */
+interface StreamReads {
+  /** How many 1 MiB chunks the server asked for. */
+  chunksRead: number;
+  /** Whether the server gave up on the rest of the body. */
+  cancelled: boolean;
+}
+
+/**
+ * Stand in for a media host that sends `chunkCount` chunks of 1 MiB, one per
+ * read, and counts what the server reads, so a case can show where reading
+ * stopped.
+ */
+const countedBody = (
+  chunkCount: number,
+): { body: ReadableStream<Uint8Array>; reads: StreamReads } => {
+  const chunk = new Uint8Array(1024 * 1024);
+  const reads: StreamReads = { chunksRead: 0, cancelled: false };
+  const body = new ReadableStream<Uint8Array>(
+    {
+      pull: (controller): void => {
+        reads.chunksRead += 1;
+        controller.enqueue(chunk);
+        // The host ends the body after its last chunk, as a finite file does.
+        if (reads.chunksRead === chunkCount) {
+          controller.close();
+        }
+      },
+      cancel: (): void => {
+        reads.cancelled = true;
+      },
+    },
+    // No read-ahead, so each chunk counted is one the server asked for.
+    { highWaterMark: 0 },
+  );
+  const counted = { body, reads };
+  return counted;
+};
 
 describe('fetchUnitArtwork', () => {
   // The only origin artwork may be fetched from.
@@ -26,18 +85,9 @@ describe('fetchUnitArtwork', () => {
       const body = Buffer.from('png-bytes');
 
       // A stubbed fetch answers 200 with the body, so no network is used.
-      vi.stubGlobal(
-        'fetch',
-        vi.fn().mockResolvedValue({
-          ok: true,
-          status: 200,
-          statusText: 'OK',
-          headers: {
-            get: vi.fn<(name: string) => string | null>(),
-          },
-          arrayBuffer: async () => body,
-        }),
-      );
+      // A real Response carries it, so the body can be read as a stream the
+      // way the media host's answer is.
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body)));
 
       const result = await fetchUnitArtwork(
         'https://assets.example.com/unit.png',
@@ -178,4 +228,75 @@ describe('fetchUnitArtwork', () => {
       'Failed to fetch unit artwork: https://assets.example.com/unit.png failed: network down',
     ]);
   });
+
+  it(
+    'answers the fixed message when the artwork host does not answer within 10 seconds',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // The 10 s limit is shortened to 50 ms so the case does not wait it out;
+      // the spy still records the limit the fetch asked for.
+      const shortTimeout = AbortSignal.timeout(50);
+      const timeoutSpy = vi
+        .spyOn(AbortSignal, 'timeout')
+        .mockReturnValue(shortTimeout);
+
+      // A host that never answers: the stub holds the request until its signal
+      // gives up.
+      vi.stubGlobal('fetch', vi.fn(hangUntilAborted));
+
+      const logger = recordingLogger();
+      const result = await fetchUnitArtwork(
+        'https://assets.example.com/slow.png',
+        '/tmp/unit-image.png',
+        allowedOrigin,
+        logger,
+      );
+
+      // The request was bounded at 10 seconds.
+      expect(timeoutSpy).toHaveBeenCalledWith(10_000);
+      // The author reads the fixed text, as for any failed fetch.
+      expect(result).toStrictEqual({
+        success: false,
+        message: 'Failed to fetch unit artwork',
+        status: 500,
+      });
+      // The operator's log says the host timed out.
+      expect(logger.errors).toStrictEqual([
+        'Failed to fetch unit artwork: https://assets.example.com/slow.png failed: The operation was aborted due to timeout',
+      ]);
+    },
+  );
+
+  it(
+    'stops reading artwork once the body passes 10 MiB',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // A body of twenty 1 MiB chunks with no content-length header: the
+      // header check cannot catch it, so only the byte count can.
+      const { body, reads } = countedBody(20);
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body)));
+
+      const result = await fetchUnitArtwork(
+        'https://assets.example.com/huge.png',
+        '/tmp/unit-image.png',
+        allowedOrigin,
+        recordingLogger(),
+      );
+
+      // The oversized artwork is refused as the author's error.
+      expect(result).toStrictEqual({
+        success: false,
+        message: 'Unit artwork exceeds size limit',
+        status: 400,
+      });
+      // The eleventh chunk takes the count past 10 MiB; nothing after it is read.
+      expect(reads.chunksRead).toBe(11);
+      // The rest of the body is abandoned rather than drained.
+      expect(reads.cancelled).toBe(true);
+    },
+  );
 });
