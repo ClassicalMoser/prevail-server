@@ -24,6 +24,8 @@ import { readAllowedMediaOrigin } from './read-allowed-media-origin';
 import { readClientOrigins } from './read-client-origins';
 import { requireEnv } from './require-env';
 import { resolveCardRendererAssetsDir } from './resolve-card-renderer-assets-dir';
+import { SESSION_SWEEP_INTERVAL_MS } from './session-sweep-interval';
+import { startIdleSessionSweep } from './start-idle-session-sweep';
 
 /** Process-wide Fastify instance; configured by {@link configureApp}. */
 const app = FastifyInstance({ logger: createLoggerOptions() });
@@ -92,6 +94,16 @@ const gameSessionUseCases = createGameSessionUseCases({
   ownedArmyStorage: dbRoot.ownedArmyStorage,
 });
 bindSession(gameSessionUseCases);
+
+// Live games are held in memory only: once a minute, a game idle for ten
+// minutes with no socket is dropped. Closing the app stops the timer.
+const stopSessionSweep = startIdleSessionSweep({
+  intervalMs: SESSION_SWEEP_INTERVAL_MS,
+  sweep: gameSessionUseCases.evictIdleSessions,
+});
+app.addHook('onClose', async () => {
+  stopSessionSweep();
+});
 
 // Each Typst compile is its own process holding a whole card in memory. Two at
 // once keeps a small host responsive while authors preview and a publish
