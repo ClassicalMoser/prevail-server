@@ -1,4 +1,6 @@
-import { app, configureApp } from './app';
+import process from 'node:process';
+import type { FastifyInstance } from 'fastify';
+import { createApp } from './app';
 
 // The browser client's local dev origin, one of the origins the server allows
 // by default.
@@ -7,8 +9,16 @@ const CLIENT_ORIGIN = 'http://localhost:1420';
 describe('cors', () => {
   // The routes and CORS are registered once; every case injects requests
   // without opening a port.
+  let app: FastifyInstance;
   beforeAll(async () => {
-    await configureApp();
+    // Built from the test environment vitest sets, as main.ts builds it from
+    // the process's.
+    app = await createApp(process.env);
+  });
+
+  // Closing runs the onClose hooks, so the pool the app opened is released.
+  afterAll(async () => {
+    await app.close();
   });
 
   it(
@@ -81,6 +91,25 @@ describe('cors', () => {
       // browser.
       expect(response.headers['access-control-allow-headers']).toContain(
         'Content-Type',
+      );
+    },
+  );
+});
+
+describe('createApp function', () => {
+  it(
+    'refuses an environment without DB_CONNECTION_STRING, naming it',
+    { timeout: 10_000 },
+    async () => {
+      expect.hasAssertions();
+
+      // Every other required variable is set, so the one missing is the
+      // database connection string.
+      const env = { ...process.env, DB_CONNECTION_STRING: undefined };
+
+      // Startup stops before any adapter is built, with the variable's name.
+      await expect(createApp(env)).rejects.toThrow(
+        'DB_CONNECTION_STRING is not set',
       );
     },
   );
