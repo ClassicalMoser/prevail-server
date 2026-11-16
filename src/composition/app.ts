@@ -80,8 +80,9 @@ const auth = createAuthInfrastructure(logger, {
 
 // Live games write through engine ports that fan each write out to sockets.
 // The session does not exist until its use cases are built, so the session is
-// bound to the ports after.
-const { enginePorts, bindSession } = createFanoutEnginePorts();
+// bound to the ports after. A round snapshot that fails to send is logged
+// through the same logger as every other layer.
+const { enginePorts, bindSession } = createFanoutEnginePorts(logger);
 
 const gameSessionUseCases = createGameSessionUseCases({
   enginePorts,
