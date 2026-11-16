@@ -13,6 +13,7 @@ import {
   unitCardExistsQuery,
 } from '@infrastructure/database/queries';
 import type { Sql } from '@infrastructure/database/sql-type';
+import { cardVersionOutOfRange } from '../card-version-out-of-range';
 import { notFound } from '../not-found';
 
 /**
@@ -21,6 +22,9 @@ import { notFound } from '../not-found';
  * The unit card must already exist (see `createEmptyUnitCard`). The write mapper
  * validates the unit card against its schema before insert, so an invalid unit card
  * throws out of the caller's `storageOp` and becomes an error envelope.
+ *
+ * A version part too large for its column answers 400 before the insert
+ * (`cardVersionOutOfRange`); the `@returns` below predates that answer.
  *
  * @param sql - postgres.js client.
  * @param unitType - The unit card definition to store as a new version.
@@ -35,6 +39,13 @@ const createUnitCardVersion = async (
   const existing = await unitCardExistsQuery(sql, unitType.id);
   if (existing.length === 0) {
     return notFound('Unit card not found');
+  }
+
+  // A version part past what its column holds is the author's to fix, so it
+  // answers 400 here rather than failing the insert with a 500.
+  const versionFailure = cardVersionOutOfRange(unitType.version);
+  if (versionFailure !== undefined) {
+    return versionFailure;
   }
 
   const writeVersion: WriteUnitCardVersionDb =
