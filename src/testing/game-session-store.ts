@@ -2,7 +2,7 @@ import type {
   EnginePorts,
   GameRunner,
 } from '@classicalmoser/prevail-rules/application';
-import { defaultRandom } from '@classicalmoser/prevail-rules/domain';
+import { mathRandom } from '@classicalmoser/prevail-rules/application';
 import type { GameSessionStore } from '@application';
 import type { OwnedArmyStorage } from '@ports';
 import { recordingLogger } from './recording-logger';
@@ -33,7 +33,7 @@ const idleRunner = (): GameRunner => ({
  * is the real default, so nothing seeded is faked.
  */
 const idleEnginePorts = (): EnginePorts => ({
-  random: defaultRandom,
+  random: mathRandom,
   eventStreamStorage: {
     addEventToStream: vi.fn(),
     flushEventStream: vi.fn(),

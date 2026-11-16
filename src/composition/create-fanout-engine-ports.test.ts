@@ -5,8 +5,10 @@ import { createFanoutEnginePorts } from './create-fanout-engine-ports';
 
 // One small player-choice event; the ports only forward it.
 const choiceEvent = {
-  choiceType: 'doneIssuingCommands',
+  choiceType: 'issueCommand',
   eventType: 'playerChoice',
+  // Stopping is an issueCommand with no order; rules dropped doneIssuingCommands.
+  order: null,
   player: 'white',
 } as Event; // narrow fixture; Event is a large domain union
 

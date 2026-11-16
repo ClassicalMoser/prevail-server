@@ -15,8 +15,10 @@ const context = {
 // A choice to stop issuing commands; the seat handler forwards it without
 // reading it.
 const choice = {
-  choiceType: 'doneIssuingCommands',
+  choiceType: 'issueCommand',
   eventType: 'playerChoice',
+  // Stopping is an issueCommand with no order; rules dropped doneIssuingCommands.
+  order: null,
   player: 'white',
 } as PlayerChoiceEvent; // narrow fixture; the handler only forwards the choice
 

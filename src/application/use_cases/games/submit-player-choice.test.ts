@@ -13,8 +13,10 @@ describe('submitPlayerChoice function', () => {
       const result = await submitPlayerChoice(store, {
         gameId: 'missing',
         playerChoice: {
-          choiceType: 'doneIssuingCommands',
+          choiceType: 'issueCommand',
           eventType: 'playerChoice',
+          // Stopping is an issueCommand with no order; rules dropped doneIssuingCommands.
+          order: null,
           player: 'white',
         },
         side: 'white',
@@ -48,8 +50,10 @@ describe('submitPlayerChoice function', () => {
       const result = await submitPlayerChoice(store, {
         gameId: 'game-1',
         playerChoice: {
-          choiceType: 'doneIssuingCommands',
+          choiceType: 'issueCommand',
           eventType: 'playerChoice',
+          // Stopping is an issueCommand with no order; rules dropped doneIssuingCommands.
+          order: null,
           player: 'white',
         },
         side: 'white',

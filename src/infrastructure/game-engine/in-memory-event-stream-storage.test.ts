@@ -3,8 +3,10 @@ import { createInMemoryEventStreamStorage } from './in-memory-event-stream-stora
 
 // One small player-choice event; the storage never reads its contents.
 const choiceEvent = {
-  choiceType: 'doneIssuingCommands',
+  choiceType: 'issueCommand',
   eventType: 'playerChoice',
+  // Stopping is an issueCommand with no order; rules dropped doneIssuingCommands.
+  order: null,
   player: 'white',
 } as Event; // narrow fixture; Event is a large domain union
 

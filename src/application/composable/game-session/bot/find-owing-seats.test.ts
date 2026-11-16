@@ -9,9 +9,11 @@ describe('findOwingSeats function', () => {
   it('names the one side the rules name', { timeout: 5000 }, () => {
     expect.hasAssertions();
 
+    // TODO(wrong): rules dropped doneIssuingCommands; the fixture is now a rally.
     // The rules name black alone as the player who must finish issuing commands.
+    // Black alone owes a rally choice: any one-side prompt serves here.
     const options: LegalPlayerChoiceOptions = {
-      choiceType: 'doneIssuingCommands',
+      choiceType: 'chooseRally',
       events: [],
       playerSource: 'black',
     };

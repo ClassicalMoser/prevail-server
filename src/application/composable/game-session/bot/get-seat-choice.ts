@@ -2,10 +2,8 @@ import {
   defaultBotTemperament,
   getBotChoice,
 } from '@classicalmoser/prevail-rules/bot';
-import {
-  defaultRandom,
-  projectGameStateForVisibility,
-} from '@classicalmoser/prevail-rules/domain';
+import { mathRandom } from '@classicalmoser/prevail-rules/application';
+import { projectGameStateForVisibility } from '@classicalmoser/prevail-rules/domain';
 import type {
   AuthoritativeGameState,
   PlayerChoiceEvent,
@@ -37,7 +35,9 @@ interface GetSeatChoiceInput {
  */
 const getSeatChoice = (input: GetSeatChoiceInput): PlayerChoiceEvent => {
   const { state, seat } = input;
-  const random = input.random ?? defaultRandom;
+  // Rules moved its Math.random source to the application's infrastructure;
+  // it is the same draw the bot used before.
+  const random = input.random ?? mathRandom;
   // A seat sees the board and its own hand, the same as a human client would.
   const visibility = seat === 'white' ? 'whiteSeen' : 'blackSeen';
   const view = projectGameStateForVisibility(state, visibility);

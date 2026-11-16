@@ -1,5 +1,5 @@
 import type { EnginePorts } from '@classicalmoser/prevail-rules/application';
-import { defaultRandom } from '@classicalmoser/prevail-rules/domain';
+import { mathRandom } from '@classicalmoser/prevail-rules/application';
 import { createInMemoryEventStreamStorage } from './in-memory-event-stream-storage';
 import { createInMemoryGameStorage } from './in-memory-game-storage';
 import type { ForgetsGames } from './forgets-games';
@@ -37,7 +37,7 @@ const createInMemoryEnginePorts = (
     gameStateSubscribers: [],
     gameStorage,
     // Live games draw for real; a recorded flow passes its own fixed source.
-    random: defaultRandom,
+    random: mathRandom,
     roundSnapshotStorage,
   };
   return ports;
