@@ -6,6 +6,7 @@ import { takeBotTurns } from '@application/composable/game-session/bot/take-bot-
 import { armiesCompositionFailure } from '@application/composable/game-session/create/armies-composition-failure';
 import { armiesPlayabilityFailure } from '@application/composable/game-session/create/armies-playability-failure';
 import { buildNewGame } from '@application/composable/game-session/create/build-new-game';
+import { liveGameLimitFailure } from '@application/composable/game-session/create/live-game-limit-failure';
 import { loadOwnedArmy } from '@application/composable/game-session/create/load-owned-army';
 import { persistNewGame } from '@application/composable/game-session/create/persist-new-game';
 import { enqueue } from '@application/composable/game-session/session/enqueue';
@@ -28,13 +29,21 @@ import type { GameSessionStore } from '@application/composable/game-session/sess
  * @param store - Live-game memory.
  * @param subject - Auth subject of the creating player.
  * @param body - Sides and army ids from the create contract.
- * @returns The new game id, or an error envelope.
+ * @returns The new game id, or an error envelope (429 at the live-game cap).
  */
 const createVsBotGame = async (
   store: GameSessionStore,
   subject: string,
   body: CreateVsBotGameBody,
 ): Promise<DataErrorSignature<string>> => {
+  // A subject holds at most MAX_LIVE_GAMES_PER_SUBJECT games in memory, so
+  // creating games in a loop cannot grow it without limit. Checked first, before
+  // any army is read. Two creations racing past this check can each still land.
+  const crowded = liveGameLimitFailure(store, subject);
+  if (crowded !== undefined) {
+    return crowded;
+  }
+
   // Both armies must already belong to the creating subject.
   // The create body names an army per side; split them into the human's and the
   // bot's, since the creator supplies both until rules builds a bot army.
