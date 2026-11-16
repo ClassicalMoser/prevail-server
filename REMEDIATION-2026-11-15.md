@@ -52,11 +52,6 @@ Every behaviour fix landed as a failing spec commit followed by a fix commit. No
 - (second round) **Stored card JSON is checked structurally on read,** and a wrong shape fails, naming the column. The read deliberately does not apply the domain schema. Doing so would make cards stored under older rules unreadable, and with them the armies that hold those cards.
 - (second round) **An army naming a card that is not in the catalog answers 400,** naming the card, instead of a foreign-key 500. A version part over 32767 answers 400 instead of overflowing its smallint column.
 - (second round) **`user-storage` is split into one function per operation.** An army update no longer creates a user: it resolves the owner with `getByAuthSub`.
-- (second round) **Migration `0002`:**
-  - an index on `armies(user_id)`;
-  - positive-quantity checks, added `NOT VALID` and then validated only if no stored row breaks them; bad rows are reported, never deleted;
-  - `unit_card_versions.created_at` changed to `timestamptz`, with existing values read as UTC;
-  - a SQL comment on `armies.public` recording that its default is undecided.
 - (second round) The `hydrate-army.ts` `TODO(misleading)` now has the policy comment beside it.
 
 ### Renderer and assets
@@ -80,6 +75,10 @@ Nothing from the plan. Found along the way:
 - **`hydrateArmy`'s mappers drop a saved card that has no versions,** which could hide part of what an army holds. Unchanged.
 - **`enqueue` on an unknown game id leaves an empty queue entry** that the sweep does not clean up. Every caller checks access first, so a client cannot reach it today.
 - **On an army update, the unknown-card check runs before the ownership check,** so a non-owner naming an unknown card gets a 400 rather than a 404. Card ids are public, so nothing leaks.
+- **Schema findings, deliberately not migrated.** A migration was written and then reverted: schema changes are your call. What the audit found:
+  - `armies(user_id)` has no index, so listing a player's armies scans the table;
+  - nothing in the schema stops an army quantity of zero or less (the server checks it on write);
+  - `unit_card_versions.created_at` is `timestamp` without a time zone.
 - **A few JSDoc `@returns` and `@param` lines were extended in place** (for example "…or a 404, 403 or 429 envelope"), keeping their original text as a prefix, rather than marked and duplicated.
 
 ## Defaults chosen; please confirm
@@ -89,7 +88,6 @@ Nothing from the plan. Found along the way:
 - **CI checks out the sibling repos for now.** Once rules and contracts are published to npm, the workflow can install them like any other dependency. The sibling checkout and `PREVAIL_REPOS_TOKEN` can then be dropped.
 - **Shutdown has not been watched in a real process.** The R2 client is now destroyed on close, which was the likely culprit, but nobody has yet seen a real SIGTERM exit cleanly.
 - **The limits are judgment calls:** 300 requests a minute, 64 KiB frames, 16 early frames, a 30 s compile, 2 concurrent compiles, a 10 s artwork fetch, 5 live games per player, 4 sockets per seat, and 1000 bot passes. The 10-minute eviction is your call.
-- **Migration 0002 assumes existing `unit_card_versions.created_at` values were written in UTC.** If the database's `TimeZone` was not UTC, edit that line before applying. The index is not built `CONCURRENTLY`, so writes to `armies` briefly block while it builds.
 - **The `@fastify/rate-limit` dependency landed in its test commit** (52bc8a5), not in the fix commit. This is cosmetic.
 
 ## Decisions only you can make
