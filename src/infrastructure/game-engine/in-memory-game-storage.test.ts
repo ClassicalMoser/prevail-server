@@ -96,4 +96,22 @@ describe('createInMemoryGameStorage function', () => {
       });
     },
   );
+
+  it(
+    'forgets a game, so loading it finds nothing',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // A saved game the session has evicted.
+      const storage = createInMemoryGameStorage();
+      const game = sampleGame();
+      await storage.saveNewGame(game);
+
+      storage.forgetGame(game.id);
+
+      // The id now reads as never stored.
+      await expect(storage.getGame(game.id, 'mini')).resolves.toBeUndefined();
+    },
+  );
 });
