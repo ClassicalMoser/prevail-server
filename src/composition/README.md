@@ -8,14 +8,15 @@ The **only** layer that may import application, infrastructure, and interface. E
 
 ```
 main.ts
-  → configureApp() / app  (@composition)
+  → createApp(env)  (@composition; builds nothing until called)
       → createDbRoot → StoragePort
       → createAuthInfrastructure → AuthPort
       → createInMemoryEnginePorts + createGameSessionUseCases
       → create*RendererAdapter / createAssetStorage
       → createUseCasesRoot → UseCasesPort
       → createRoutes / createWsRoutes
-      → cors + registerHttp + registerWs
+      → cors + rate limit + registerHttp + registerWs
+      → onClose: close the DB pool, destroy the R2 client
 ```
 
 ## Layout

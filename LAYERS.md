@@ -14,4 +14,4 @@ Each directory under `src/` is one layer. Import edges are enforced from [`bound
 | [Composition](./src/composition/README.md)           | `@composition`    | Builds every adapter once, wires use cases, mounts Fastify. The only layer that sees all. |
 | Testing                                              | `@testing`        | Shared fixtures that rules factories cannot build. Tests only.                            |
 
-Entry is `src/main.ts`, which starts `app` from `@composition`.
+Entry is `src/main.ts`, which builds the app with `createApp(process.env)` from `@composition` and starts it.
