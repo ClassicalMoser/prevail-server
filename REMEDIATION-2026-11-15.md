@@ -4,7 +4,7 @@ This follows the audit in `ASSESSMENT-2026-11-11.md`. It covers what was fixed o
 
 Every behaviour fix landed as a failing spec commit followed by a fix commit. No contract changed. No existing comment was deleted; where a fix made one stale, it is marked `TODO(wrong)`.
 
-`pnpm validate` is clean and `pnpm vitest run` passes 543 tests, up from 486 at the start.
+`pnpm validate` is clean and `pnpm vitest run` passes 622 tests, up from 486 at the start. Every item planned from the audit is done. The second round of work is in the sections marked "(second round)".
 
 ## Fixed
 
@@ -37,59 +37,59 @@ Every behaviour fix landed as a failing spec commit followed by a fix commit. No
 
 - **Bot and engine failures now reach the server log.** They are logged through the `LoggerPort`, not `console.error`. That includes refused bot choices and refused engine advances, which were silent before.
 - **A seat's resync waits on the game queue,** as a watcher's already did. It can no longer show a state that is about to be overtaken.
+- (second round) **Idle games are evicted.** A game with no socket and no activity for 10 minutes is dropped from the session and from the engine. A sweep runs once a minute, and closing the app stops it. This is the interim policy until persistence and time controls.
+- (second round) **Limits:** 5 live games per subject and 4 sockets per seat or per game's watchers. Past either, the server answers 429. Two creations that race can both pass the game limit; a comment in the code notes this.
+- (second round) **Fan-out is guarded.** One socket that throws on send no longer stops delivery to the others, and a round snapshot that fails to send is logged. This resolves the `TODO(wrong)` in `create-fanout-engine-ports.ts`.
+- (second round) **A failed or corrupt game load throws** (a 500, or a 1011 close) instead of telling the player the game is gone.
+- (second round) **A bot run stops after 1000 passes** and logs it. A failed game save answers 'Failed to create game' and logs storage's reason.
 
 ### Catalog
 
 - **Game creation refuses an army holding a card that cannot be played.** That is a card whose newest version is not certified for the current rules. The refusal is a 400 naming the side and the card. Saving and loading armies are untouched, so a card update never makes an army irreparable or hides it.
 - **Certification stamps the version ids it checked.** Before, it re-picked the newest version at write time, so a version published mid-check could be certified unchecked.
+- (second round) **A publish that throws is rolled back,** not only one that returns a failure, and a rollback that fails is logged with the version to delete by hand.
+- (second round) **Unit cards are checked against the domain schema before they are written,** as command cards already were.
+- (second round) **Stored card JSON is checked structurally on read,** and a wrong shape fails, naming the column. The read deliberately does not apply the domain schema. Doing so would make cards stored under older rules unreadable, and with them the armies that hold those cards.
+- (second round) **An army naming a card that is not in the catalog answers 400,** naming the card, instead of a foreign-key 500. A version part over 32767 answers 400 instead of overflowing its smallint column.
+- (second round) **`user-storage` is split into one function per operation.** An army update no longer creates a user: it resolves the owner with `getByAuthSub`.
+- (second round) **Migration `0002`:**
+  - an index on `armies(user_id)`;
+  - positive-quantity checks, added `NOT VALID` and then validated only if no stored row breaks them; bad rows are reported, never deleted;
+  - `unit_card_versions.created_at` changed to `timestamptz`, with existing values read as UTC;
+  - a SQL comment on `armies.public` recording that its default is undecided.
+- (second round) The `hydrate-army.ts` `TODO(misleading)` now has the policy comment beside it.
 
 ### Renderer and assets
 
 - **A failed render, artwork fetch or upload gives the author a fixed message.** The operator's log gets Typst's stderr, the upstream status or R2's error. These used to leak server paths and bucket details to authors.
 - **A Typst compile is killed after 30 seconds,** with SIGKILL.
 - **At most 2 Typst compiles run at once,** shared by both renderers. Further renders wait in order rather than failing.
+- (second round) **An artwork fetch times out after 10 s,** headers and body together. The 10 MiB cap is enforced while the body streams, so an oversized body is never fully downloaded.
 
-## Still open (planned, not started)
+### Composition (second round)
 
-The agents doing this work were stopped before reaching these items.
+- **`createApp(env)` builds the app;** importing composition has no side effects, and `main.ts` calls it once.
+- **Closing the app releases the database pool and the R2 client,** and stops the idle-game sweep.
+- **Adapted to the latest `prevail-rules`:** `defaultRandom` became `mathRandom` from `/application`, and stopping is an `issueCommand` with no order. Rules now also ships its own `createInMemoryEnginePorts`; the server keeps its copy for now, since its storage must forget evicted games.
 
-**Live games**
+## Still open
 
-- Fix the round-snapshot fan-out: the `TODO(wrong)` in `composition/create-fanout-engine-ports.ts`.
-- `loadAuthoritativeGame` should throw on a storage or schema failure, instead of reporting "not found".
-- Guard each socket send in fan-out, so one dead socket cannot break delivery to the others.
-- Cap the bot loop: 1000 iterations is the proposed limit.
-- `persistNewGame` should answer a fixed message.
-- Per-seat and per-subject limits on sockets and live games.
-- Evict idle sessions. They are currently held in memory forever.
+Nothing from the plan. Found along the way:
 
-**Catalog**
-
-- The publish undo should also run on a throw, and log a failed rollback.
-- `schema.parse` parity for unit cards.
-- `parse-if-json` should validate what it reads.
-- An unknown card id should answer 400, not 500.
-- Check version strings.
-- Split `user-storage`.
-- `updateOwnedArmy` should use `getByAuthSub`.
-- Migration 0002: an `armies(user_id)` index, a quantity CHECK, and `timestamptz`.
-- Replace the `TODO(misleading)` in `hydrate-army.ts` with a policy comment.
-
-**Renderer**
-
-- A fetch timeout and a streaming size cap for artwork.
-
-**Composition**
-
-- Build `app.ts` inside a function rather than at import time.
+- **`armyWriteBodySchema` in `prevail-contracts` runs `refineArmyRules` when an army is saved:** unit limits and duplicates. That is a rules check at save time, which conflicts with the policy that a saved army is never refused for legality. It is a contract change, so it was left alone.
+- **`hydrateArmy`'s mappers drop a saved card that has no versions,** which could hide part of what an army holds. Unchanged.
+- **`enqueue` on an unknown game id leaves an empty queue entry** that the sweep does not clean up. Every caller checks access first, so a client cannot reach it today.
+- **On an army update, the unknown-card check runs before the ownership check,** so a non-owner naming an unknown card gets a 400 rather than a 404. Card ids are public, so nothing leaks.
+- **A few JSDoc `@returns` and `@param` lines were extended in place** (for example "…or a 404, 403 or 429 envelope"), keeping their original text as a prefix, rather than marked and duplicated.
 
 ## Defaults chosen; please confirm
 
 - **Auth0 outages answer 401.** `@auth0/auth0-api-js` wraps an unreachable JWKS or discovery endpoint as `VerifyAccessTokenError`, the same class as a bad token. Separating the two would mean matching on message text, so an outage still answers 401, but now leaves a warn line per request.
 - **Rate limiting is keyed by IP.** Behind a reverse proxy every client shares the proxy's address, unless Fastify's `trustProxy` is set for that deployment.
-- **CI needs read access to the sibling repos.** If `prevail-rules` and `prevail-contracts` are private, add a `PREVAIL_REPOS_TOKEN` secret; the workflow falls back to `github.token`.
-- **Shutdown has not been watched in a real process.** If the AWS SDK's keep-alive sockets hold it open after `app.close()`, the R2 client also needs `destroy()` in the close hook.
-- **The limits are judgment calls:** 300 requests a minute, 64 KiB frames, 16 early frames, a 30 s compile, 2 concurrent compiles.
+- **CI checks out the sibling repos for now.** Once rules and contracts are published to npm, the workflow can install them like any other dependency. The sibling checkout and `PREVAIL_REPOS_TOKEN` can then be dropped.
+- **Shutdown has not been watched in a real process.** The R2 client is now destroyed on close, which was the likely culprit, but nobody has yet seen a real SIGTERM exit cleanly.
+- **The limits are judgment calls:** 300 requests a minute, 64 KiB frames, 16 early frames, a 30 s compile, 2 concurrent compiles, a 10 s artwork fetch, 5 live games per player, 4 sockets per seat, and 1000 bot passes. The 10-minute eviction is your call.
+- **Migration 0002 assumes existing `unit_card_versions.created_at` values were written in UTC.** If the database's `TimeZone` was not UTC, edit that line before applying. The index is not built `CONCURRENTLY`, so writes to `armies` briefly block while it builds.
 - **The `@fastify/rate-limit` dependency landed in its test commit** (52bc8a5), not in the fix commit. This is cosmetic.
 
 ## Decisions only you can make

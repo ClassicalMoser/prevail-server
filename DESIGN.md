@@ -68,6 +68,8 @@ Identity is the Auth0 `sub`. `AuthPort` verifies the token and exposes it as `Re
 
 A live game is a session: the game in memory, who may connect to it, the sockets connected now, and a queue. Games are not persisted, and a restart drops them. That is a deliberate stage, not an oversight. The engine ports are the ones rules defines, so a durable adapter replaces `createInMemoryEnginePorts` without a new layer.
 
+Until then, memory is bounded three ways. A game with no socket open and no activity for ten minutes is evicted: a sweep runs once a minute, drops the session, and has the engine forget the game, so a later socket for it is answered as not found. One subject may hold five live games at once, and one seat, or one game's watchers, four sockets; past either limit the server answers 429. This is an interim policy. Persistence, resuming a game and time controls will replace it.
+
 ### The stream
 
 A socket receives the game as a stream of events, never as a board resent on every change:
@@ -89,7 +91,7 @@ A seat is bound by its path, `/ws/games/id/:gameId/white` or `/black`, not by a 
 
 A bot-vs-bot game has no seats. Its creator opens `/ws/games/id/:gameId/bot-vs-bot` as a watcher and steps the game: each `step` plays one bot choice for whichever side owes it, then the effects it causes, so the next step starts at a decision. The server never advances a bot-vs-bot game on its own. Only the creator may watch.
 
-Browsers cannot set `Authorization` on a WebSocket upgrade, so `registerWs` also accepts the token as an `access_token` query parameter. A token in a URL is easier to leak through logs than one in a header; that is a known cost.
+Browsers cannot set `Authorization` on a WebSocket upgrade, so `registerWs` also accepts the token as an `access_token` query parameter. A token in a URL is easier to leak through logs than one in a header; that is a known cost. The request logger drops the query string for this reason, so the token does not reach the server's own logs.
 
 ### The queue and the fan-out
 
