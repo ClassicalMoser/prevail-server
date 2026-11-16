@@ -77,7 +77,7 @@ Nothing from the plan. Found along the way:
 - **On an army update, the unknown-card check runs before the ownership check,** so a non-owner naming an unknown card gets a 400 rather than a 404. Card ids are public, so nothing leaks.
 - **Schema findings, deliberately not migrated.** A migration was written and then reverted: schema changes are your call. What the audit found:
   - `armies(user_id)` has no index, so listing a player's armies scans the table;
-  - nothing in the schema stops an army quantity of zero or less (the server checks it on write);
+  - nothing in the schema stops an army quantity of zero or less;
   - `unit_card_versions.created_at` is `timestamp` without a time zone.
 - **A few JSDoc `@returns` and `@param` lines were extended in place** (for example "…or a 404, 403 or 429 envelope"), keeping their original text as a prefix, rather than marked and duplicated.
 
