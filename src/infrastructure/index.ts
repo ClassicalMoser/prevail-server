@@ -13,5 +13,8 @@ export type {
 } from './card-renderer';
 export { createAssetStorage, createR2Client } from './asset-storage';
 export type { AssetStorageConfig, R2ClientConfig } from './asset-storage';
-export type { InMemoryEnginePortHooks } from './game-engine';
+export type {
+  InMemoryEnginePortHooks,
+  InMemoryEnginePorts,
+} from './game-engine';
 export { createInMemoryEnginePorts } from './game-engine';

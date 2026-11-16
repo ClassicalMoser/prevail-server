@@ -61,10 +61,15 @@ const gameSessionStore = (
   botTurnGapMs: 0,
   connections: new Map(),
   enginePorts: idleEnginePorts(),
+  // Eviction is recorded, not performed: no engine holds the game.
+  forgetEngineGame: vi.fn(),
+  lastActivityByGameId: new Map(),
   // A failure is recorded, not printed, so a suite that expects one stays quiet
   // and one that asserts on it passes its own `recordingLogger`.
   logger: recordingLogger(),
   metaByGameId: new Map(),
+  // The clock stands still at 0; a test of idle time passes its own.
+  now: () => 0,
   ownedArmyStorage: idleArmyStorage(),
   runner: idleRunner(),
   submitQueues: new Map(),

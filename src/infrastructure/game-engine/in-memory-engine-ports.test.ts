@@ -103,4 +103,36 @@ describe('in-memory engine ports', () => {
       expect(saved).toStrictEqual([1]);
     },
   );
+
+  it(
+    'forgets a game in its game, stream and snapshot storage at once',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // A game with its round-0 stream and a round snapshot, then evicted.
+      const ports = createInMemoryEnginePorts();
+      const game = sampleGame();
+      await ports.gameStorage.saveNewGame(game);
+      await ports.eventStreamStorage.newEventStream(game.id, 0);
+      await ports.roundSnapshotStorage.saveRoundSnapshot(
+        game.id,
+        1,
+        game.gameState,
+      );
+
+      ports.forgetGame(game.id);
+
+      // Nothing of the game is left in any of the three.
+      await expect(
+        ports.gameStorage.getGame(game.id, 'mini'),
+      ).resolves.toBeUndefined();
+      await expect(
+        ports.eventStreamStorage.getEventStream(game.id, 0),
+      ).resolves.toStrictEqual({ data: undefined, result: true });
+      await expect(
+        ports.roundSnapshotStorage.getRoundSnapshot(game.id, 1),
+      ).resolves.toStrictEqual({ data: undefined, result: true });
+    },
+  );
 });

@@ -1,5 +1,5 @@
 import type { GameSeatConnection, GameSessionOutbound } from '@ports';
-import { gameSessionStore } from '@testing';
+import { gameSessionStore, recordingLogger } from '@testing';
 import { sendToSeat } from './send-to-seat';
 
 describe('sendToSeat function', () => {
@@ -39,4 +39,47 @@ describe('sendToSeat function', () => {
     expect(whiteMessages).toStrictEqual([message]);
     expect(blackMessages).toStrictEqual([]);
   });
+
+  it(
+    'still sends to a socket after another on the side throws',
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
+
+      // Two white sockets, as a reconnect overlapping the old one leaves; the
+      // first one's send throws.
+      const delivered: GameSessionOutbound[] = [];
+      const broken: GameSeatConnection = {
+        gameId: 'game-1',
+        send: () => {
+          throw new Error('socket closed');
+        },
+        side: 'white',
+        subject: 'human',
+      };
+      const open: GameSeatConnection = {
+        gameId: 'game-1',
+        send: (message) => {
+          delivered.push(message);
+        },
+        side: 'white',
+        subject: 'human',
+      };
+      const logger = recordingLogger();
+      const store = gameSessionStore({
+        connections: new Map([['game-1', new Set([broken, open])]]),
+        logger,
+      });
+      const message: GameSessionOutbound = {
+        payload: { id: 'snap' },
+        type: 'gameSnapshot',
+      };
+
+      sendToSeat({ gameId: 'game-1', message, side: 'white', store });
+
+      // The open socket still gets the message, and the broken one is logged.
+      expect(delivered).toStrictEqual([message]);
+      expect(logger.errors).toHaveLength(1);
+    },
+  );
 });

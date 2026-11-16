@@ -20,4 +20,26 @@ describe('enqueue function', () => {
       await expect(next).resolves.toBe('kept moving');
     },
   );
+
+  it(
+    'records activity for a hosted game when a job runs',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // A hosted game, and a clock reading 42.
+      const store = gameSessionStore({ now: () => 42 });
+      store.metaByGameId.set('game-1', {
+        creatorSubject: 'auth0|a',
+        gameMode: 'mini',
+        kind: 'botVsBot',
+        stuck: false,
+      });
+
+      await enqueue(store, 'game-1', async () => 'stepped');
+
+      // A job on the game counts as activity, so the game is not idle.
+      expect(store.lastActivityByGameId.get('game-1')).toBe(42);
+    },
+  );
 });

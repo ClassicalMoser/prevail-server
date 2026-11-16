@@ -1,5 +1,6 @@
 import type { GameStorage } from '@classicalmoser/prevail-rules/application';
 import type { Game } from '@classicalmoser/prevail-rules/domain';
+import type { ForgetsGames } from './forgets-games';
 import { fail, ok, okVoid } from './port-response';
 
 /**
@@ -8,12 +9,18 @@ import { fail, ok, okVoid } from './port-response';
  * Used by the live game engine until durable game rows exist. Authoritative
  * state is stored as `Game`; a state that is not authoritative is refused.
  *
+ * `forgetGame` drops a game when its session is evicted.
+ *
  * @returns A GameStorage implementation backed by a Map.
  */
-const createInMemoryGameStorage = (): GameStorage => {
+const createInMemoryGameStorage = (): GameStorage & ForgetsGames => {
   const games = new Map<string, Game>();
 
   return {
+    // An evicted game is gone: a later load reads it as never stored.
+    forgetGame: (gameId) => {
+      games.delete(gameId);
+    },
     getGame: async (gameId, gameMode) => {
       const game = games.get(gameId);
       // An unknown id answers with nothing, which the caller reads as 'no such game'.

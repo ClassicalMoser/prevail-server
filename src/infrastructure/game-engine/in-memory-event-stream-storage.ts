@@ -1,21 +1,35 @@
 import type { EventStreamStorage } from '@classicalmoser/prevail-rules/application';
 import type { Event } from '@classicalmoser/prevail-rules/domain';
+import type { ForgetsGames } from './forgets-games';
 import type { InMemoryEnginePortHooks } from './in-memory-engine-port-hooks';
 import { fail, ok, okVoid } from './port-response';
 import { streamKey } from './stream-key';
+import { streamKeyPrefix } from './stream-key-prefix';
 
 /**
  * In-process event stream per game round, with optional append hooks.
  *
  * @param hooks - Callbacks fired when events are appended (for WS fanout).
+ * `forgetGame` drops every round's stream of a game when its session is
+ * evicted.
+ *
  * @returns An EventStreamStorage implementation backed by a Map.
  */
 const createInMemoryEventStreamStorage = (
   hooks: InMemoryEnginePortHooks,
-): EventStreamStorage => {
+): EventStreamStorage & ForgetsGames => {
   const streams = new Map<string, Event[]>();
 
   return {
+    // An evicted game's streams go for every round it reached.
+    forgetGame: (gameId) => {
+      const prefix = streamKeyPrefix(gameId);
+      for (const key of streams.keys()) {
+        if (key.startsWith(prefix)) {
+          streams.delete(key);
+        }
+      }
+    },
     getEventStream: async (gameId, roundNumber) => {
       // An unknown round answers ok with no stream; the engine reads that as
       // 'nothing recorded yet', not as a failure.

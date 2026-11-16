@@ -6,7 +6,6 @@ import { createRoutes, createWsRoutes } from '@interface';
 import type {
   AssetStorage,
   AuthPort,
-  GameSessionUseCasesPort,
   LoggerPort,
   RouteRegistry,
   StoragePort,
@@ -25,6 +24,7 @@ import {
   createUnitCardRendererAdapter,
 } from '@infrastructure';
 import { createGameSessionUseCases, createUseCasesRoot } from '@application';
+import type { GameSessionRuntime } from '@application';
 import { registerHttp } from './register-http';
 import { registerWs } from './register-ws';
 import { createCorsOptions } from './cors-options';
@@ -35,6 +35,8 @@ import { readAllowedMediaOrigin } from './read-allowed-media-origin';
 import { readClientOrigins } from './read-client-origins';
 import { requireEnv } from './require-env';
 import { resolveCardRendererAssetsDir } from './resolve-card-renderer-assets-dir';
+import { SESSION_SWEEP_INTERVAL_MS } from './session-sweep-interval';
+import { startIdleSessionSweep } from './start-idle-session-sweep';
 
 /** The environment the server is configured from: `process.env` in `main.ts`. */
 type AppEnv = Readonly<Record<string, string | undefined>>;
@@ -64,7 +66,8 @@ interface R2Assets {
 /** The use cases the routes call: HTTP's root, and the live-game session. */
 interface AppUseCases {
   useCases: UseCasesPort;
-  gameSessionUseCases: GameSessionUseCasesPort;
+  // The runtime, not just the port: composition also drives its idle sweep.
+  gameSessionUseCases: GameSessionRuntime;
 }
 
 /**
@@ -158,11 +161,14 @@ const createAppUseCases = (
 ): AppUseCases => {
   // Live games write through engine ports that fan each write out to sockets.
   // The session does not exist until its use cases are built, so the session is
-  // bound to the ports after.
-  const { enginePorts, bindSession } = createFanoutEnginePorts();
+  // bound to the ports after. A round snapshot that fails to send is logged
+  // through the same logger as every other layer.
+  const { enginePorts, bindSession } = createFanoutEnginePorts(logger);
 
   const gameSessionUseCases = createGameSessionUseCases({
     enginePorts,
+    // An evicted session's game, streams and snapshots leave the engine too.
+    forgetEngineGame: enginePorts.forgetGame,
     logger,
     ownedArmyStorage: dbRoot.ownedArmyStorage,
   });
@@ -283,6 +289,16 @@ const createApp = async (env: AppEnv): Promise<FastifyApp> => {
     assetStorage,
     logger,
   );
+
+  // Live games are held in memory only: once a minute, a game idle for ten
+  // minutes with no socket is dropped. Closing the app stops the timer.
+  const stopSessionSweep = startIdleSessionSweep({
+    intervalMs: SESSION_SWEEP_INTERVAL_MS,
+    sweep: gameSessionUseCases.evictIdleSessions,
+  });
+  app.addHook('onClose', () => {
+    stopSessionSweep();
+  });
 
   // TODO(wrong): there is no configureApp now; mountApp mounts these routes
   // just below, still inside createApp.

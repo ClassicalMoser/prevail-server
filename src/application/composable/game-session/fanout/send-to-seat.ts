@@ -1,6 +1,7 @@
 import type { PlayerSide } from '@classicalmoser/prevail-rules/domain';
 import type { GameSessionOutbound } from '@ports';
 import { getConnections } from './get-connections';
+import { sendGuarded } from './send-guarded';
 import type { GameSessionStore } from '../session/game-session-store';
 
 /**
@@ -22,7 +23,9 @@ const sendToSeat = (input: {
   // overlap the old connection), so every match is sent the message.
   for (const connection of getConnections(store, gameId)) {
     if (connection.side === side) {
-      connection.send(message);
+      // Guarded, so one socket that throws does not keep the message from the
+      // others on the seat.
+      sendGuarded({ gameId, message, send: connection.send, store });
     }
   }
 };

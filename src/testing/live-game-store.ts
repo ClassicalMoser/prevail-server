@@ -46,10 +46,15 @@ const liveGameStore = (
     botTurnGapMs: options.botTurnGapMs ?? 0,
     connections: new Map(),
     enginePorts,
+    // Eviction drops the game from these same in-memory engine ports.
+    forgetEngineGame: enginePorts.forgetGame,
+    lastActivityByGameId: new Map(),
     // Bot and engine failures are recorded, not printed; a test that asserts on
     // them replaces `store.logger` with its own recording logger.
     logger: recordingLogger(),
     metaByGameId: new Map(),
+    // The clock stands still at 0; a test of idle time sets its own.
+    now: () => 0,
     ownedArmyStorage: ownedArmyStorage(armies),
     runner: createGameRunner(enginePorts),
     submitQueues: new Map(),

@@ -9,6 +9,7 @@ import type {
 import { createBotVsBotGame } from './create-bot-vs-bot-game';
 import { createVsBotGame } from './create-vs-bot-game';
 import { DEFAULT_BOT_TURN_GAP_MS } from '@application/composable/game-session/bot/default-bot-turn-gap';
+import { evictIdleSessions } from '@application/composable/game-session/session/evict-idle-sessions';
 import { fanoutEvent } from '@application/composable/game-session/fanout/fanout-event';
 import { fanoutRoundSnapshot } from '@application/composable/game-session/fanout/fanout-round-snapshot';
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
@@ -30,6 +31,13 @@ interface GameSessionUseCasesDeps {
   botTurnGapMs?: number;
   /** Where a bot or engine failure in a live game is reported; composition passes Fastify's logger. */
   logger: LoggerPort;
+  /**
+   * Drop a game from the engine's storage when its session is evicted;
+   * composition passes the in-memory engine ports' `forgetGame`.
+   */
+  forgetEngineGame: (gameId: string) => void;
+  /** The clock idle time is measured on. Defaults to `Date.now`; specs pass their own. */
+  now?: () => number;
 }
 
 /** Session API plus fanout hooks for engine port wiring. */
@@ -42,6 +50,8 @@ interface GameSessionRuntime extends GameSessionUseCasesPort {
     roundNumber: number,
     gameState: GameState,
   ) => Promise<void>;
+  /** Called by composition's timer, so games idle with no socket leave memory. */
+  evictIdleSessions: () => void;
 }
 
 /**
@@ -52,7 +62,7 @@ interface GameSessionRuntime extends GameSessionUseCasesPort {
  * composition can pass them to the in-memory engine.
  *
  * @param deps - Engine ports, army storage, and an optional bot turn gap.
- * @returns Use cases plus the two fan-out hooks.
+ * @returns Use cases plus the two fan-out hooks and the idle-session sweep.
  */
 const createGameSessionUseCases = (
   deps: GameSessionUseCasesDeps,
@@ -63,8 +73,11 @@ const createGameSessionUseCases = (
     botTurnGapMs: deps.botTurnGapMs ?? DEFAULT_BOT_TURN_GAP_MS,
     connections: new Map(),
     enginePorts: deps.enginePorts,
+    forgetEngineGame: deps.forgetEngineGame,
+    lastActivityByGameId: new Map(),
     logger: deps.logger,
     metaByGameId: new Map(),
+    now: deps.now ?? Date.now,
     ownedArmyStorage: deps.ownedArmyStorage,
     runner: createGameRunner(deps.enginePorts),
     submitQueues: new Map(),
@@ -75,6 +88,9 @@ const createGameSessionUseCases = (
     createBotVsBotGame: (subject, body) =>
       createBotVsBotGame(store, subject, body),
     createVsBotGame: (subject, body) => createVsBotGame(store, subject, body),
+    evictIdleSessions: () => {
+      evictIdleSessions(store);
+    },
     fanoutEvent: (gameId, event) => fanoutEvent(store, gameId, event),
     fanoutRoundSnapshot: (gameId, roundNumber, gameState) =>
       fanoutRoundSnapshot({ gameId, gameState, roundNumber, store }),

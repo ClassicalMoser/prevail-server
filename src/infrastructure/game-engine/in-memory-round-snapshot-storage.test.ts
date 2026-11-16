@@ -20,4 +20,32 @@ describe('createInMemoryRoundSnapshotStorage function', () => {
       expect(loaded).toStrictEqual({ data: state, result: true });
     },
   );
+
+  it(
+    "forgets every round of one game and keeps another game's",
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // Two rounds of game-1 and one of game-2 are saved; game-1 is evicted.
+      const storage = createInMemoryRoundSnapshotStorage({});
+      const state = createEmptyGameState('mini');
+      await storage.saveRoundSnapshot('game-1', 1, state);
+      await storage.saveRoundSnapshot('game-1', 2, state);
+      await storage.saveRoundSnapshot('game-2', 1, state);
+
+      storage.forgetGame('game-1');
+
+      // Game-1's rounds read as never saved; game-2's is still there.
+      await expect(
+        storage.getRoundSnapshot('game-1', 1),
+      ).resolves.toStrictEqual({ data: undefined, result: true });
+      await expect(
+        storage.getRoundSnapshot('game-1', 2),
+      ).resolves.toStrictEqual({ data: undefined, result: true });
+      await expect(
+        storage.getRoundSnapshot('game-2', 1),
+      ).resolves.toStrictEqual({ data: state, result: true });
+    },
+  );
 });

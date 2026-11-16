@@ -1,4 +1,4 @@
-import { gameSessionStore, miniArmy } from '@testing';
+import { gameSessionStore, miniArmy, recordingLogger } from '@testing';
 import { buildNewGame } from './build-new-game';
 import { persistNewGame } from './persist-new-game';
 
@@ -17,7 +17,7 @@ const storeWhere = (fails: {
   save?: string;
   stream?: string;
 }): ReturnType<typeof gameSessionStore> => {
-  const store = gameSessionStore();
+  const store = gameSessionStore({ logger: recordingLogger() });
   vi.mocked(store.enginePorts.gameStorage.saveNewGame).mockResolvedValue(
     fails.save === undefined
       ? { data: undefined, result: true }
@@ -59,8 +59,9 @@ describe('persistNewGame function', () => {
       // Saving the game fails; no event stream should be opened for a game that was not saved.
       const store = storeWhere({ save: 'disk full' });
 
+      // The creator gets a fixed message; storage's own reason is not theirs to read.
       await expect(persistNewGame(store, game)).resolves.toStrictEqual({
-        message: 'disk full',
+        message: 'Failed to create game',
         status: 500,
         success: false,
       });
@@ -79,11 +80,52 @@ describe('persistNewGame function', () => {
       // The game saves but its event stream cannot be opened; the creator still gets the failure.
       const store = storeWhere({ stream: 'no stream' });
 
+      // The creator gets a fixed message; storage's own reason is not theirs to read.
       await expect(persistNewGame(store, game)).resolves.toStrictEqual({
-        message: 'no stream',
+        message: 'Failed to create game',
         status: 500,
         success: false,
       });
+    },
+  );
+
+  it(
+    "logs storage's reason when the save fails",
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // Saving the game fails with storage's own reason.
+      const logger = recordingLogger();
+      const store = storeWhere({ save: 'disk full' });
+      store.logger = logger;
+
+      await persistNewGame(store, game);
+
+      // The operator's log keeps the reason the creator was not shown.
+      expect(logger.errors).toStrictEqual([
+        'persistNewGame: saving game game-1 failed: disk full',
+      ]);
+    },
+  );
+
+  it(
+    "logs storage's reason when the stream cannot be opened",
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // The game saves, but its event stream fails with storage's own reason.
+      const logger = recordingLogger();
+      const store = storeWhere({ stream: 'no stream' });
+      store.logger = logger;
+
+      await persistNewGame(store, game);
+
+      // The operator's log keeps the reason the creator was not shown.
+      expect(logger.errors).toStrictEqual([
+        'persistNewGame: opening the event stream of game game-1 failed: no stream',
+      ]);
     },
   );
 });

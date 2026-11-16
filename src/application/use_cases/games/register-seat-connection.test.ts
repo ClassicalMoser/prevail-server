@@ -6,7 +6,13 @@ import {
 } from '@classicalmoser/prevail-rules/domain';
 import type { GameSessionOutbound } from '@ports';
 import assert from 'node:assert/strict';
-import { blackArmyId, miniArmy, liveGameStore, whiteArmyId } from '@testing';
+import {
+  blackArmyId,
+  miniArmy,
+  liveGameStore,
+  seatConnection,
+  whiteArmyId,
+} from '@testing';
 import { createVsBotGame } from './create-vs-bot-game';
 import { submitPlayerChoice } from './submit-player-choice';
 import { registerSeatConnection } from './register-seat-connection';
@@ -195,6 +201,49 @@ describe('registerSeatConnection function', () => {
       expect(submitted).toStrictEqual({ data: undefined, success: true });
       expect(registered).toStrictEqual({ data: undefined, success: true });
       expect(messages[0]).toMatchObject({ type: 'gameSnapshot' });
+    },
+  );
+
+  it(
+    'refuses a fifth socket on one seat with 429',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // A vs-bot game whose human seat already has four sockets open.
+      const { store } = liveGameStore({
+        [blackArmyId]: miniArmy(blackArmyId),
+        [whiteArmyId]: miniArmy(whiteArmyId),
+      });
+      const created = await createVsBotGame(store, 'auth0|human-sub', {
+        blackArmyId,
+        gameMode: 'mini',
+        humanSide: 'white',
+        whiteArmyId,
+      });
+      assert.ok(created.success);
+      const seat = {
+        gameId: created.data,
+        side: 'white' as const,
+        subject: 'auth0|human-sub',
+      };
+      const open = Array.from(
+        { length: 4 },
+        () => seatConnection(seat).connection,
+      );
+      store.connections.set(created.data, new Set(open));
+
+      // The owner opens a fifth socket on the same seat.
+      const fifth = seatConnection(seat);
+      const registered = await registerSeatConnection(store, fifth.connection);
+
+      // Refused before it joins the fan-out, and sent nothing.
+      expect(registered).toStrictEqual({
+        message: 'Too many sockets already open',
+        status: 429,
+        success: false,
+      });
+      expect(fifth.sent).toStrictEqual([]);
     },
   );
 });

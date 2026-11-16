@@ -23,4 +23,24 @@ describe('unregisterWatchConnection function', () => {
       expect(sent).toHaveLength(1);
     },
   );
+
+  it(
+    'records the close as activity on the game',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // A watcher registered on a hosted game, which closes when the clock
+      // reads 31.
+      const { store, gameId } = await hostedBotVsBotGame();
+      const { connection } = watcher(gameId);
+      await registerWatchConnection(store, connection);
+      store.now = (): number => 31;
+
+      unregisterWatchConnection(store, connection);
+
+      // The idle time starts when the last socket left.
+      expect(store.lastActivityByGameId.get(gameId)).toBe(31);
+    },
+  );
 });

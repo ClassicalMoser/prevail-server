@@ -4,6 +4,7 @@ import {
   army,
   blackArmyId,
   liveGameStore,
+  miniArmy,
   standardArmy,
   whiteArmyId,
 } from '@testing';
@@ -100,6 +101,67 @@ describe('createBotVsBotGame function', () => {
         status: 400,
         success: false,
       });
+    },
+  );
+
+  it(
+    'refuses a sixth live game for one subject with 429',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // The creator already has five bot-vs-bot games in memory.
+      const { store } = liveGameStore({
+        [blackArmyId]: miniArmy(blackArmyId),
+        [whiteArmyId]: miniArmy(whiteArmyId),
+      });
+      for (const gameId of ['g1', 'g2', 'g3', 'g4', 'g5']) {
+        store.metaByGameId.set(gameId, {
+          creatorSubject: 'auth0|human',
+          gameMode: 'mini',
+          kind: 'botVsBot',
+          stuck: false,
+        });
+      }
+
+      const created = await createBotVsBotGame(store, 'auth0|human', {
+        blackArmyId,
+        gameMode: 'mini',
+        whiteArmyId,
+      });
+
+      // Refused, and no sixth game is held.
+      expect(created).toStrictEqual({
+        message: 'Too many live games',
+        status: 429,
+        success: false,
+      });
+      expect(store.metaByGameId.size).toBe(5);
+    },
+  );
+
+  it(
+    'records the creation as activity on the game',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // The clock reads 9 when the creator makes the game.
+      const { store } = liveGameStore({
+        [blackArmyId]: miniArmy(blackArmyId),
+        [whiteArmyId]: miniArmy(whiteArmyId),
+      });
+      store.now = (): number => 9;
+
+      const created = await createBotVsBotGame(store, 'auth0|human', {
+        blackArmyId,
+        gameMode: 'mini',
+        whiteArmyId,
+      });
+      assert.ok(created.success);
+
+      // The new game's ten idle minutes start at its creation.
+      expect(store.lastActivityByGameId.get(created.data)).toBe(9);
     },
   );
 });

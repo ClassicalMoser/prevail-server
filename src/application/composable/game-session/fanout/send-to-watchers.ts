@@ -1,6 +1,7 @@
 import type { GameWatchOutbound } from '@ports';
 import type { GameSessionStore } from '../session/game-session-store';
 import { getWatchers } from './get-watchers';
+import { sendGuarded } from './send-guarded';
 
 /**
  * Send one outbound message to every socket watching a game.
@@ -16,7 +17,9 @@ const sendToWatchers = (input: {
 }): void => {
   const { store, gameId, message } = input;
   for (const watcher of getWatchers(store, gameId)) {
-    watcher.send(message);
+    // Guarded, so one watcher that throws does not keep the message from the
+    // others.
+    sendGuarded({ gameId, message, send: watcher.send, store });
   }
 };
 

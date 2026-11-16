@@ -7,6 +7,7 @@ import { loadAuthoritativeGame } from '@application/composable/game-session/sess
 import { requireVsBotSeat } from '@application/composable/game-session/access/require-vs-bot-seat';
 import { sendGameSnapshotToConnection } from '@application/composable/game-session/fanout/send-game-snapshot-to-connection';
 import { takeBotTurns } from '@application/composable/game-session/bot/take-bot-turns';
+import { tooManySocketsFailure } from '@application/composable/game-session/access/too-many-sockets-failure';
 
 /**
  * Admit a seat socket and send its opening snapshot.
@@ -17,7 +18,7 @@ import { takeBotTurns } from '@application/composable/game-session/bot/take-bot-
  *
  * @param store - Live-game memory.
  * @param connection - Seat socket that just opened.
- * @returns An empty success, or a 404 or 403 envelope.
+ * @returns An empty success, or a 404, 403 or 429 envelope.
  */
 const registerSeatConnection = async (
   store: GameSessionStore,
@@ -34,6 +35,16 @@ const registerSeatConnection = async (
     store,
     connection.gameId,
     async (): Promise<DataErrorSignature<void>> => {
+      // A seat holds at most MAX_SOCKETS_PER_SEAT sockets, so one client cannot
+      // multiply the fan-out. Counted inside the queue, where the join happens,
+      // so two sockets opening at once cannot both slip under the cap.
+      const openOnSeat = [...getConnections(store, connection.gameId)].filter(
+        (open) => open.side === connection.side,
+      ).length;
+      const crowded = tooManySocketsFailure(openOnSeat);
+      if (crowded !== undefined) {
+        return crowded;
+      }
       // If the bot owes a choice the human is waiting on, play it first so
       // the snapshot the human opens with is not already stale.
       if (connection.side === meta.humanSide) {
