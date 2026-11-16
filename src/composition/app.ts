@@ -114,6 +114,9 @@ const useCases: UseCasesPort = createUseCasesRoot({
   }),
   assetStorage,
   gameSessionUseCases,
+  // Card publishing logs here a rollback that failed, so the operator can
+  // delete the unprintable version it left behind.
+  logger,
 });
 
 // The interface layer binds contracts to use cases; nothing is mounted on

@@ -18,6 +18,7 @@ const deps = (
   unitCardStorage: unitCardStorageDouble(),
   unitCardRenderer: stubRenderer,
   assetStorage: stubAssets,
+  logger: recordingLogger(),
   ...overrides,
 });
 const validUnitA = tempUnits[0];

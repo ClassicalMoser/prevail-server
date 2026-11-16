@@ -1,6 +1,7 @@
 import type { CommandCardStorage } from '@ports';
 import {
   commandCardStorageDouble,
+  recordingLogger,
   stubAssetStorage,
   stubCommandCardRenderer,
   unitCardStorageDouble,
@@ -13,6 +14,7 @@ const depsListing = (
   getAll: CommandCardStorage['getAllCommandCards'],
 ): CommandCardUseCasesDeps => ({
   assetStorage: stubAssetStorage(),
+  logger: recordingLogger(),
   commandCardRenderer: stubCommandCardRenderer(),
   commandCardStorage: commandCardStorageDouble({ getAllCommandCards: getAll }),
   unitCardStorage: unitCardStorageDouble(),

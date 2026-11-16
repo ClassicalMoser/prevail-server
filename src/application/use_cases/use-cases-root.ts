@@ -2,6 +2,7 @@ import type {
   AssetStorage,
   CommandCardRendererPort,
   GameSessionUseCasesPort,
+  LoggerPort,
   StoragePort,
   UnitCardRendererPort,
   UseCasesPort,
@@ -16,6 +17,8 @@ interface UseCasesRootDeps {
   unitCardRenderer: UnitCardRendererPort;
   assetStorage: AssetStorage;
   gameSessionUseCases: GameSessionUseCasesPort;
+  /** The operator's log; card publishing reports a failed rollback here. */
+  logger: LoggerPort;
 }
 
 /**
@@ -34,11 +37,13 @@ const createUseCasesRoot = (deps: UseCasesRootDeps): UseCasesPort => ({
     unitCardStorage: deps.storagePort.unitCardStorage,
     commandCardRenderer: deps.commandCardRenderer,
     assetStorage: deps.assetStorage,
+    logger: deps.logger,
   }),
   unitCardUseCases: createUnitCardUseCases({
     unitCardStorage: deps.storagePort.unitCardStorage,
     unitCardRenderer: deps.unitCardRenderer,
     assetStorage: deps.assetStorage,
+    logger: deps.logger,
   }),
   // Army storage alone: the army use cases take no card ports.
   ownedArmyUseCases: createOwnedArmyUseCases({

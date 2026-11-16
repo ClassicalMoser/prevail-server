@@ -6,6 +6,7 @@ import type {
   UnitCardRendererPort,
 } from '@ports';
 import { createUseCasesRoot } from './use-cases-root';
+import { recordingLogger } from '@testing';
 
 const storagePort = {
   commandCardStorage: {},
@@ -28,6 +29,8 @@ describe('createUseCasesRoot function', () => {
         gameSessionUseCases: {
           createVsBotGame: async () => ({ data: 'g', success: true }),
         } as unknown as GameSessionUseCasesPort, // partial; root only stores the reference
+        // A real recording logger: the root hands it to the card use cases.
+        logger: recordingLogger(),
         storagePort,
         unitCardRenderer: {} as UnitCardRendererPort, // unused until a use case runs
       });

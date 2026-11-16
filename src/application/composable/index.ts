@@ -31,6 +31,8 @@ export { allUnitCardAssetsExist } from './cards/unit/all-unit-card-assets-exist'
 export { ensureUnitCardProjection } from './cards/unit/ensure-unit-card-projection';
 export { projectUnitCardVersion } from './cards/unit/project-unit-card-version';
 export { certifyCardVersions } from './cards/certify-card-versions';
+export { rollBackCardVersion } from './cards/roll-back-card-version';
+export type { RollBackCardVersionDeps } from './cards/roll-back-card-version';
 export type {
   CardCertificationStatus,
   CertifyCardVersionsOps,

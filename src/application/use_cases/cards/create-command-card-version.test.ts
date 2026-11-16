@@ -24,6 +24,7 @@ const deps = (
   unitCardStorage: namedUnitCardStorage(),
   commandCardRenderer: stubRenderer,
   assetStorage: stubAssets,
+  logger: recordingLogger(),
   ...overrides,
 });
 
