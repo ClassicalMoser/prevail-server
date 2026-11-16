@@ -5,6 +5,7 @@ import { enqueue } from '@application/composable/game-session/session/enqueue';
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
 import { loadAuthoritativeGame } from '@application/composable/game-session/session/load-authoritative-game';
 import { requireBotVsBotSession } from '@application/composable/game-session/access/require-bot-vs-bot-session';
+import { tooManySocketsFailure } from '@application/composable/game-session/access/too-many-sockets-failure';
 
 /**
  * Admit the creator's bot-vs-bot socket and send its opening snapshot.
@@ -16,7 +17,7 @@ import { requireBotVsBotSession } from '@application/composable/game-session/acc
  *
  * @param store - Live-game memory.
  * @param connection - Watcher socket that just opened.
- * @returns An empty success, or a 404 or 403 envelope.
+ * @returns An empty success, or a 404, 403 or 429 envelope.
  */
 const registerWatchConnection = async (
   store: GameSessionStore,
@@ -36,6 +37,15 @@ const registerWatchConnection = async (
     store,
     connection.gameId,
     async (): Promise<DataErrorSignature<void>> => {
+      // A game's watchers hold at most MAX_SOCKETS_PER_SEAT sockets, as a seat
+      // does. Counted inside the queue, where the join happens, so two sockets
+      // opening at once cannot both slip under the cap.
+      const crowded = tooManySocketsFailure(
+        getWatchers(store, connection.gameId).size,
+      );
+      if (crowded !== undefined) {
+        return crowded;
+      }
       const game = await loadAuthoritativeGame(
         store,
         connection.gameId,
