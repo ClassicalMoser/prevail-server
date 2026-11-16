@@ -152,26 +152,28 @@ describe('takeBotTurns function', () => {
   );
 
   it(
-    'stops after 1000 passes when the game never reaches the human',
+    'stops at the pass cap when the game never reaches the human',
     { timeout: 5000 },
     async () => {
       expect.hasAssertions();
 
       // The bot owes white's setup, and each submit is accepted but changes
-      // nothing, as a rules bug that never hands the turn back would. Past 1500
+      // nothing, as a rules bug that never hands the turn back would. Past 10
       // submits the engine refuses, so a loop with no cap still ends.
       const { store, logger } = vsBotStoreAt(openingState);
       const submitted = { count: 0 };
       vi.mocked(store.runner.handlePlayerChoiceSubmission).mockImplementation(
-        acceptedUntil(1500, submitted),
+        acceptedUntil(10, submitted),
       );
 
-      await takeBotTurns(store, gameId);
+      // A cap of 3 stands for MAX_BOT_PASSES, so the spec does not run a
+      // thousand passes; the MAX_BOT_PASSES spec pins the real cap at 1000.
+      await takeBotTurns(store, gameId, 3);
 
       // The bot gave up at the cap and said so in the log.
-      expect(submitted.count).toBe(1000);
+      expect(submitted.count).toBe(3);
       expect(logger.errors).toStrictEqual([
-        "takeBotTurns: stopped after 1000 passes in game 550e8400-e29b-41d4-a716-446655440010 without reaching the human's choice",
+        "takeBotTurns: stopped after 3 passes in game 550e8400-e29b-41d4-a716-446655440010 without reaching the human's choice",
       ]);
     },
   );
