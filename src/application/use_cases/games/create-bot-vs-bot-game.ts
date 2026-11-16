@@ -8,6 +8,7 @@ import { liveGameLimitFailure } from '@application/composable/game-session/creat
 import { loadOwnedArmy } from '@application/composable/game-session/create/load-owned-army';
 import { persistNewGame } from '@application/composable/game-session/create/persist-new-game';
 import { unownedSideFailure } from '@application/composable/game-session/create/unowned-side-failure';
+import { touchSession } from '@application/composable/game-session/session/touch-session';
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
 
 /**
@@ -97,6 +98,9 @@ const createBotVsBotGame = async (
     kind: 'botVsBot',
     stuck: false,
   });
+  // The creator opens the watcher socket next; the idle time starts now, so a
+  // game nobody opens is still evicted.
+  touchSession(store, gameId);
 
   const created: DataErrorSignature<string> = { data: gameId, success: true };
   return created;

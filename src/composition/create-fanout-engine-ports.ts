@@ -1,6 +1,6 @@
-import type { EnginePorts } from '@classicalmoser/prevail-rules/application';
 import type { GameSessionRuntime } from '@application';
 import { createInMemoryEnginePorts } from '@infrastructure';
+import type { InMemoryEnginePorts } from '@infrastructure';
 import type { LoggerPort } from '@ports';
 import { describeThrown, runDetached } from '@utils';
 
@@ -29,7 +29,7 @@ type SessionFanout = Pick<
 const createFanoutEnginePorts = (
   logger: LoggerPort,
 ): {
-  enginePorts: EnginePorts;
+  enginePorts: InMemoryEnginePorts;
   bindSession: (session: SessionFanout) => void;
 } => {
   const slot: { session?: SessionFanout } = {};

@@ -10,9 +10,11 @@ describe('createGameSessionUseCases function', () => {
       expect.hasAssertions();
 
       // In-memory engine ports and a one-army stand-in are enough: the test only checks the shape, and calls no use case.
+      const enginePorts = createInMemoryEnginePorts();
       const runtime = createGameSessionUseCases({
         botTurnGapMs: 0,
-        enginePorts: createInMemoryEnginePorts(),
+        enginePorts,
+        forgetEngineGame: enginePorts.forgetGame,
         logger: recordingLogger(),
         ownedArmyStorage: ownedArmyStorage({
           [whiteArmyId]: army(whiteArmyId),

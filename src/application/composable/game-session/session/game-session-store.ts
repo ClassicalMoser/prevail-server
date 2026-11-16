@@ -40,6 +40,19 @@ interface GameSessionStore {
    * not a player's mistake, so it is logged here rather than sent to a socket.
    */
   logger: LoggerPort;
+  /**
+   * When each hosted game last saw activity: a queued job, its creation, or a
+   * socket closing. Eviction drops a game idle for the limit with no socket.
+   */
+  lastActivityByGameId: Map<string, number>;
+  /** The clock activity is read from, in milliseconds; injected so specs set the time. */
+  now: () => number;
+  /**
+   * Drop a game from the engine's storage when its session is evicted. The
+   * rules engine ports have no delete, so composition passes the in-memory
+   * adapter's own.
+   */
+  forgetEngineGame: (gameId: string) => void;
 }
 
 export type { GameSessionStore };

@@ -86,6 +86,8 @@ const { enginePorts, bindSession } = createFanoutEnginePorts(logger);
 
 const gameSessionUseCases = createGameSessionUseCases({
   enginePorts,
+  // An evicted session's game, streams and snapshots leave the engine too.
+  forgetEngineGame: enginePorts.forgetGame,
   logger,
   ownedArmyStorage: dbRoot.ownedArmyStorage,
 });
