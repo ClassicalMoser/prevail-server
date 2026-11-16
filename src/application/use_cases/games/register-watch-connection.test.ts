@@ -41,4 +41,29 @@ describe('registerWatchConnection function', () => {
       expect(sent).toStrictEqual([]);
     },
   );
+
+  it(
+    'refuses a fifth watcher socket on one game with 429',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // A hosted bot-vs-bot game its creator already watches from four sockets.
+      const { store, gameId } = await hostedBotVsBotGame();
+      const open = Array.from({ length: 4 }, () => watcher(gameId).connection);
+      store.watchers.set(gameId, new Set(open));
+
+      // The creator opens a fifth.
+      const fifth = watcher(gameId);
+      const registered = await registerWatchConnection(store, fifth.connection);
+
+      // Refused before it joins the watcher set, and sent nothing.
+      expect(registered).toStrictEqual({
+        message: 'Too many sockets already open',
+        status: 429,
+        success: false,
+      });
+      expect(fifth.sent).toStrictEqual([]);
+    },
+  );
 });
