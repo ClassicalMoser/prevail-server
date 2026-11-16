@@ -1,5 +1,6 @@
 import process from 'node:process';
 import type { FastifyInstance } from 'fastify';
+import { S3Client } from '@aws-sdk/client-s3';
 import { createApp } from './app';
 
 // The browser client's local dev origin, one of the origins the server allows
@@ -111,6 +112,25 @@ describe('createApp function', () => {
       await expect(createApp(env)).rejects.toThrow(
         'DB_CONNECTION_STRING is not set',
       );
+    },
+  );
+
+  it(
+    'destroys the R2 client when the app closes',
+    { timeout: 10_000 },
+    async () => {
+      expect.hasAssertions();
+
+      // The spy sees the client createApp builds; the real destroy still runs.
+      const destroySpy = vi.spyOn(S3Client.prototype, 'destroy');
+      const app = await createApp(process.env);
+
+      // Shutdown closes the app; the R2 client's sockets must not keep the
+      // process alive after that.
+      await app.close();
+
+      expect(destroySpy).toHaveBeenCalledTimes(1);
+      destroySpy.mockRestore();
     },
   );
 });
