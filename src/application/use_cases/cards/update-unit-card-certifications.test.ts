@@ -4,6 +4,7 @@ import type { UnitCardUseCasesDeps } from './unit-card-use-cases-deps';
 import { updateUnitCardCertifications } from './update-unit-card-certifications';
 import {
   certificationStatus,
+  recordingLogger,
   stubAssetStorage,
   stubUnitCardRenderer,
   tempUnits,
@@ -19,6 +20,7 @@ const deps = (
   unitCardStorage: unitCardStorageDouble(),
   unitCardRenderer: stubRenderer,
   assetStorage: stubAssets,
+  logger: recordingLogger(),
   ...overrides,
 });
 

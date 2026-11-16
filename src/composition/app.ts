@@ -194,6 +194,9 @@ const createAppUseCases = (
     }),
     assetStorage,
     gameSessionUseCases,
+    // Card publishing logs here a rollback that failed, so the operator can
+    // delete the unprintable version it left behind.
+    logger,
   });
 
   const wired: AppUseCases = { useCases, gameSessionUseCases };

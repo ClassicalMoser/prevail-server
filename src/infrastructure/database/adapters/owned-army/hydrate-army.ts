@@ -17,6 +17,14 @@ import { loadUnitTypesById } from './load-unit-types-by-id';
 // but loadUnitTypesById and loadCommandCardsById use the by-ids queries, which
 // take the newest version without checking certification. The by-ids queries'
 // WHERE clauses would settle it.
+// Resolved: the code is right, and the JSDoc's "certified" is the wrong word.
+// Policy: an army is not tied to card versions and is not legal by nature. It
+// names its cards by id, and is hydrated with each card's newest version,
+// whether or not that version is certified. A card update may make an army
+// illegal; that must never make it unloadable or unrepairable, nor hide what
+// it held, so loading never filters by certification or legality.
+// Playability is checked only when a game is created (`getUnplayableCardIds`,
+// called through `armiesPlayabilityFailure`).
 /**
  * Rebuild an owned army from its row plus current catalog definitions.
  *

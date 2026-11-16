@@ -1,5 +1,10 @@
 import type { UnitCardRendererPort } from '@ports';
-import { stubAssetStorage, tempUnits, unitCardStorageDouble } from '@testing';
+import {
+  recordingLogger,
+  stubAssetStorage,
+  tempUnits,
+  unitCardStorageDouble,
+} from '@testing';
 import type { UnitCardUseCasesDeps } from './unit-card-use-cases-deps';
 import { previewUnitCard } from './preview-unit-card';
 
@@ -8,6 +13,7 @@ const depsRendering = (
   render: UnitCardRendererPort['renderUnitCard'],
 ): UnitCardUseCasesDeps => ({
   assetStorage: stubAssetStorage(),
+  logger: recordingLogger(),
   unitCardRenderer: { renderUnitCard: render },
   unitCardStorage: unitCardStorageDouble(),
 });

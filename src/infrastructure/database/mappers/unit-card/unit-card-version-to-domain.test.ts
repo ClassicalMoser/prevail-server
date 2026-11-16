@@ -45,4 +45,33 @@ describe('unitCardVersionMapperToDomain function', () => {
       });
     },
   );
+
+  it(
+    'throws on a stored definition that is not an object of unit fields',
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
+
+      // The definition column holds JSON text for a bare string, as a bad
+      // migration or a hand edit could leave it.
+      const row: UnitCardVersionDb = {
+        unit_card_id: 'unit-a',
+        unit_card_version_id: 'unit-a-v1',
+        unit_card_artwork_url: null,
+        unit_card_name: 'Archers',
+        // The row type says the driver hands back the definition's fields;
+        // this row is the case where storage holds something else.
+        unit_card_definition: JSON.stringify('archers') as never, // a value the row type forbids, on purpose
+        version_major: 1,
+        version_minor: 0,
+        version_patch: 0,
+      };
+
+      // The read fails by name, rather than spreading a string's characters
+      // into a unit type that army builders and games would then load.
+      expect(() => unitCardVersionMapperToDomain(row)).toThrow(
+        'Stored unit card version unit-a-v1 definition is not the shape this server reads',
+      );
+    },
+  );
 });

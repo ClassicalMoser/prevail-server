@@ -12,6 +12,7 @@ import {
   commandCardStorageDouble,
   namedUnitCardStorage,
   otherValidCommandCard,
+  recordingLogger,
   stubAssetStorage,
   stubCommandCardRenderer,
   tempCommandCards,
@@ -27,6 +28,7 @@ const deps = (
   unitCardStorage: namedUnitCardStorage(),
   commandCardRenderer: stubRenderer,
   assetStorage: stubAssets,
+  logger: recordingLogger(),
   ...overrides,
 });
 

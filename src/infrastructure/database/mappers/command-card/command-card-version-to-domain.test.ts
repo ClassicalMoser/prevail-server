@@ -46,4 +46,26 @@ describe('commandCardVersionMapperToDomain function', () => {
       expect(mapped.initiative).toBe(card.initiative);
     },
   );
+
+  it(
+    'throws on a stored definition missing the fields a card needs',
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
+
+      // The definition column holds an object with an initiative and nothing
+      // else, as a bad migration or a hand edit could leave it.
+      const row: CommandCardVersionDb = {
+        ...versionRow(),
+        command_card_version_id: 'command-a-v1',
+        command_card_definition: { initiative: 2 } as never, // a value the row type forbids, on purpose
+      };
+
+      // The read fails by name, rather than handing army builders and games a
+      // card with no command.
+      expect(() => commandCardVersionMapperToDomain(row)).toThrow(
+        'Stored command card version command-a-v1 definition is not the shape this server reads',
+      );
+    },
+  );
 });
