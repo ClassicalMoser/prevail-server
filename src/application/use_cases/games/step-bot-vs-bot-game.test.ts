@@ -1,9 +1,45 @@
-import { authoritativeGameStateSchema } from '@classicalmoser/prevail-rules/domain';
+import {
+  authoritativeGameStateSchema,
+  gameSchema,
+} from '@classicalmoser/prevail-rules/domain';
+import assert from 'node:assert/strict';
 import { hostedBotVsBotGame, watcher } from '@testing';
 import { registerWatchConnection } from './register-watch-connection';
 import { stepBotVsBotGame } from './step-bot-vs-bot-game';
 
 describe('stepBotVsBotGame function', () => {
+  it(
+    'sends only events when a step begins a new round, no snapshot',
+    { timeout: 15_000 },
+    async () => {
+      expect.hasAssertions();
+
+      // A watched game, stepped until setup is over and round 1 has begun.
+      const { store, enginePorts, gameId } = await hostedBotVsBotGame();
+      const { connection, sent } = watcher(gameId);
+      await registerWatchConnection(store, connection);
+      // Forget what registration sent: the snapshot and log on connect stay.
+      sent.length = 0;
+      const roundNow = async (): Promise<number> => {
+        const game = await enginePorts.gameStorage.getGame(gameId, 'mini');
+        assert.ok(game?.result === true);
+        return gameSchema.parse(game.data).gameState.currentRoundState
+          .roundNumber;
+      };
+      // White sets up, then black; black's setup ends round 0 and begins round 1.
+      await stepBotVsBotGame(store, connection);
+      await stepBotVsBotGame(store, connection);
+      await expect(roundNow()).resolves.toBe(1);
+
+      // The events alone carry the watcher into the new round: replaying them
+      // matches the game exactly, so no snapshot is sent to correct it.
+      expect(sent.length).toBeGreaterThan(0);
+      expect(
+        sent.filter((message) => message.type === 'gameSnapshot'),
+      ).toStrictEqual([]);
+    },
+  );
+
   it(
     'returns 404 when the game is not hosted here',
     { timeout: 5000 },
