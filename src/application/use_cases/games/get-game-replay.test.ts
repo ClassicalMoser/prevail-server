@@ -109,12 +109,13 @@ describe('getGameReplay function', () => {
   });
 
   it(
-    'refuses a subject who did not play the game with 403',
+    'serves a finished game to a subject who did not play it',
     { timeout: 5000 },
     async () => {
       expect.hasAssertions();
 
-      // A finished game, asked for by someone other than its creator.
+      // A finished game, asked for by someone other than its creator. Played
+      // games are public: there is nothing in one to keep from anyone.
       const { store, enginePorts, gameId } = await hostedBotVsBotGame();
       await finish(enginePorts, gameId);
 
@@ -124,7 +125,10 @@ describe('getGameReplay function', () => {
         gameId,
       );
 
-      expect(replay).toMatchObject({ status: 403, success: false });
+      expect(replay).toMatchObject({
+        data: { id: gameId, gameState: { winner: 'white' } },
+        success: true,
+      });
     },
   );
 
