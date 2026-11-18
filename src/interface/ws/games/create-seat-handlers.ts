@@ -107,8 +107,14 @@ const createSeatHandlers = (
     const answered = toSeatMessageResult(result);
     return answered;
   },
-  onRequestGameRecord: async (): Promise<SeatMessageResult> => {
-    throw new Error('onRequestGameRecord: not implemented');
+  onRequestGameRecord: async (
+    _context: WsSeatConnectionContext<GameWsParams>,
+    handle: GameSeatConnection,
+  ): Promise<SeatMessageResult> => {
+    // A rebuild: the seat is sent the whole game in its own view.
+    const result = await gameSessionUseCases.sendGameRecord(handle);
+    const answered = toSeatMessageResult(result);
+    return answered;
   },
   onClose: (
     _context: WsSeatConnectionContext<GameWsParams>,

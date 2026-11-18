@@ -95,8 +95,14 @@ const createWatchHandlers = (
     const answered = toWatchMessageResult(result);
     return answered;
   },
-  onRequestGameRecord: async (): Promise<WatchMessageResult> => {
-    throw new Error('onRequestGameRecord: not implemented');
+  onRequestGameRecord: async (
+    _context: WsWatchConnectionContext<GameWsParams>,
+    handle: GameWatchConnection,
+  ): Promise<WatchMessageResult> => {
+    // A rebuild: the watcher is sent the whole game, authoritative.
+    const result = await gameSessionUseCases.sendWatchRecord(handle);
+    const answered = toWatchMessageResult(result);
+    return answered;
   },
   onClose: (
     _context: WsWatchConnectionContext<GameWsParams>,

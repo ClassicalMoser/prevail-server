@@ -8,34 +8,34 @@ Event-stream + round reconcile (server authoritative):
 
 There is no round reconcile now: the projected events alone replay to exactly the seat's state, so a snapshot is sent only on connect and on request.
 
-| When            | Server sends                                 | Client does                                |
-| --------------- | -------------------------------------------- | ------------------------------------------ |
-| Mid-round       | Seat-projected `playerChoice` / `gameEffect` | `applyEvent` fold locally                  |
-| Connect         | Seat-projected `gameSnapshot`                | Replace local state                        |
-| Client resync   | `requestGameSnapshot` → `gameSnapshot`       | Replace local state                        |
-| Connect, resync | `eventLog`, right after the `gameSnapshot`   | Replace its event history                  |
-| Bad submit      | `choiceRejected` (submitter only)            | Keep prior state                           |
-| Always          | Event order is the order in the round        | Send the choice; server accepts or rejects |
+| When           | Server sends                                 | Client does                                |
+| -------------- | -------------------------------------------- | ------------------------------------------ |
+| Mid-round      | Seat-projected `playerChoice` / `gameEffect` | `applyEvent` fold locally                  |
+| Connect        | Seat-projected `gameRecord`                  | Replace local state and history            |
+| Client rebuild | `requestGameRecord` → `gameRecord`           | Replace local state and history            |
+| Client resync  | `requestGameSnapshot` → `gameSnapshot`       | Replace local state                        |
+| Bad submit     | `choiceRejected` (submitter only)            | Keep prior state                           |
+| Always         | Event order is the order in the round        | Send the choice; server accepts or rejects |
 
 Inbound / outbound use tagged envelopes:
 
 ```ts
 // inbound
 {
-  type: ('playerChoice' | 'requestGameSnapshot', payload);
+  type: ('playerChoice' | 'requestGameSnapshot' | 'requestGameRecord', payload);
 }
 // outbound
 {
   type: ('playerChoice' |
     'gameEffect' |
     'gameSnapshot' |
-    'eventLog' |
+    'gameRecord' |
     'choiceRejected',
     payload);
 }
 ```
 
-`eventLog` is every event of the game so far, oldest first: each projected for the seat, or whole for the bot-vs-bot watcher. It is not sent with a round's snapshot, because the client already holds those events.
+`gameRecord` is the whole game in the socket's view: the opening state, every event so far and the current state, with no armies. It is projected for the seat, or authoritative for the bot-vs-bot watcher. It replaced the earlier `eventLog`.
 
 Opponent `chooseCard` card fields are redacted to `'hidden'` via `projectEventForVisibility` in `prevail-rules`. Commit events (`commitToMelee`, `commitToMovement`, `commitToRangedAttack`, `commitToRangedDefense`) are not redacted: a commitment is public as soon as it is made, so the opponent's commit keeps its real card.
 

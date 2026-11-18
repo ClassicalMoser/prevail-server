@@ -102,6 +102,25 @@ const implementInGameSeatWs = <
     schema: contract.validators.inbound.requestGameSnapshot,
   });
 
+  // A seat asks for the whole game in its view, to rebuild board and log.
+  const requestGameRecord: InboundHandler<
+    WsSeatConnectionContext<TParams>,
+    THandle
+  > = createInboundHandler({
+    emptyPayloadAllowed: true,
+    run: async (_data, context, connectionHandle) => {
+      const result = await handlers.onRequestGameRecord(
+        context,
+        connectionHandle,
+      );
+      const outcome = toWsOutcome(result);
+      return outcome;
+    },
+    schema: contract.validators.inbound.requestGameRecord,
+  });
+
+  // TODO(wrong): a seat takes three message types now; requestGameRecord is
+  // the third.
   // A seat takes only these two message types; any other, or one whose payload
   // fails its schema, is answered with choiceRejected to that seat alone.
   const route = implementWsRoute({
@@ -111,6 +130,7 @@ const implementInGameSeatWs = <
     inbound: new Map([
       ['playerChoice', playerChoice],
       ['requestGameSnapshot', requestGameSnapshot],
+      ['requestGameRecord', requestGameRecord],
     ]),
     logger,
     open: handlers.onOpen,

@@ -95,6 +95,25 @@ const implementInGameBotVsBotWs = <
     schema: contract.validators.inbound.requestGameSnapshot,
   });
 
+  // A rebuild replies with the whole game, authoritative.
+  const requestGameRecord: InboundHandler<
+    WsWatchConnectionContext<TParams>,
+    THandle
+  > = createInboundHandler({
+    emptyPayloadAllowed: true,
+    run: async (_data, context, connectionHandle) => {
+      const result = await handlers.onRequestGameRecord(
+        context,
+        connectionHandle,
+      );
+      const outcome = toWsOutcome(result);
+      return outcome;
+    },
+    schema: contract.validators.inbound.requestGameRecord,
+  });
+
+  // TODO(wrong): a watcher takes three message types now; requestGameRecord
+  // is the third.
   // A watcher takes only these two message types; any other, or one whose
   // payload fails its schema, is answered with stepRejected to that watcher alone.
   const route = implementWsRoute({
@@ -104,6 +123,7 @@ const implementInGameBotVsBotWs = <
     inbound: new Map([
       ['step', step],
       ['requestGameSnapshot', requestGameSnapshot],
+      ['requestGameRecord', requestGameRecord],
     ]),
     logger,
     open: handlers.onOpen,

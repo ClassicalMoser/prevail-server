@@ -19,7 +19,6 @@ type GameSessionOutbound =
   // state, no armies); sent on connect and on requestGameRecord, so a reload
   // keeps the board and the log.
   | { type: 'gameRecord'; payload: unknown }
-  | { type: 'eventLog'; payload: readonly unknown[] }
   | { type: 'choiceRejected'; payload: FailValidationResult };
 
 /** Seat socket handle registered with the session fanout. */
@@ -43,7 +42,6 @@ type GameWatchOutbound =
   // The whole game, authoritative; sent on connect and on requestGameRecord,
   // so a reload keeps the board and the log.
   | { type: 'gameRecord'; payload: unknown }
-  | { type: 'eventLog'; payload: readonly unknown[] }
   | { type: 'stepRejected'; payload: FailValidationResult };
 
 /** Socket handle watching a bot-vs-bot game. It has no seat. */

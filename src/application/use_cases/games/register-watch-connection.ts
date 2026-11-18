@@ -3,11 +3,13 @@ import { gameNotFound } from '@application/composable/game-session/access/game-n
 import { getWatchers } from '@application/composable/game-session/fanout/get-watchers';
 import { enqueue } from '@application/composable/game-session/session/enqueue';
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
-import { sendWatchSnapshotToConnection } from '@application/composable/game-session/fanout/send-watch-snapshot-to-connection';
+import { sendWatchRecordToConnection } from '@application/composable/game-session/fanout/send-watch-record-to-connection';
 import { loadAuthoritativeGame } from '@application/composable/game-session/session/load-authoritative-game';
 import { requireBotVsBotSession } from '@application/composable/game-session/access/require-bot-vs-bot-session';
 import { tooManySocketsFailure } from '@application/composable/game-session/access/too-many-sockets-failure';
 
+// TODO(wrong): the watcher opens with the authoritative game record (opening
+// state, events and current state), not a bare snapshot; the order holds.
 /**
  * Admit the creator's bot-vs-bot socket and send its opening snapshot.
  *
@@ -57,7 +59,7 @@ const registerWatchConnection = async (
       }
       // Join and snapshot inside the queue so no event lands between them.
       getWatchers(store, connection.gameId).add(connection);
-      sendWatchSnapshotToConnection(connection, game);
+      sendWatchRecordToConnection(connection, game);
       return { data: undefined, success: true };
     },
   );

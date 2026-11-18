@@ -5,10 +5,12 @@ import { gameNotFound } from '@application/composable/game-session/access/game-n
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
 import { loadAuthoritativeGame } from '@application/composable/game-session/session/load-authoritative-game';
 import { requireVsBotSeat } from '@application/composable/game-session/access/require-vs-bot-seat';
-import { sendGameSnapshotToConnection } from '@application/composable/game-session/fanout/send-game-snapshot-to-connection';
+import { sendGameRecordToConnection } from '@application/composable/game-session/fanout/send-game-record-to-connection';
 import { takeBotTurns } from '@application/composable/game-session/bot/take-bot-turns';
 import { tooManySocketsFailure } from '@application/composable/game-session/access/too-many-sockets-failure';
 
+// TODO(wrong): the seat opens with its game record now (opening state,
+// events and current state, in its view), not a snapshot; the order holds.
 /**
  * Admit a seat socket and send its opening snapshot.
  *
@@ -62,7 +64,9 @@ const registerSeatConnection = async (
       // Join the fan-out set before sending, inside the queue, so no event
       // lands between the snapshot and the first streamed message.
       getConnections(store, connection.gameId).add(connection);
-      sendGameSnapshotToConnection(connection, afterBots);
+      // The whole game in the seat's view, so a reloaded client rebuilds both
+      // its board and its log.
+      sendGameRecordToConnection(connection, afterBots);
       return { data: undefined, success: true };
     },
   );

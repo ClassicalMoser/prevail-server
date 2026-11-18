@@ -1,5 +1,5 @@
 import {
-  authoritativeGameStateSchema,
+  authoritativeProjectedGameSchema,
   gameSchema,
 } from '@classicalmoser/prevail-rules/domain';
 import assert from 'node:assert/strict';
@@ -107,8 +107,12 @@ describe('stepBotVsBotGame function', () => {
     const { store, enginePorts, gameId } = await hostedBotVsBotGame();
     const { connection, sent } = watcher(gameId);
     await registerWatchConnection(store, connection);
+    // TODO(wrong): the opening message is the game record; its current state
+    // is the stored state.
     // The opening snapshot is the stored state; end the game from it.
-    const opening = authoritativeGameStateSchema.parse(sent[0]?.payload);
+    const opening = authoritativeProjectedGameSchema.parse(
+      sent[0]?.payload,
+    ).gameState;
     // Set a winner directly in storage: a finished game owes no further choice.
     // Storage only moves a state on by recording an event; a declined retreat
     // stands in for whatever ended the game.
