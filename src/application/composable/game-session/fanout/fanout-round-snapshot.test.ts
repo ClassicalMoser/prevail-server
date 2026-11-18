@@ -56,8 +56,11 @@ describe('fanoutRoundSnapshot function', () => {
       });
 
       // The first snapshot comes from registration; the second is the round snapshot, authoritative because a watcher has no hand to hide.
+      // Registration follows its snapshot with the event log; a round
+      // snapshot sends none, because the watcher already has those events.
       expect(watching.sent).toMatchObject([
         { type: 'gameSnapshot' },
+        { type: 'eventLog' },
         { payload: { visibility: 'authoritative' }, type: 'gameSnapshot' },
       ]);
     },

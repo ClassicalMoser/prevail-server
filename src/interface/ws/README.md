@@ -11,6 +11,7 @@ Event-stream + round reconcile (server authoritative):
 | Mid-round       | Seat-projected `playerChoice` / `gameEffect` | `applyEvent` fold locally                  |
 | Connect / round | Seat-projected `gameSnapshot`                | Replace local state                        |
 | Client resync   | `requestGameSnapshot` → `gameSnapshot`       | Replace local state                        |
+| Connect, resync | `eventLog`, right after the `gameSnapshot`   | Replace its event history                  |
 | Bad submit      | `choiceRejected` (submitter only)            | Keep prior state                           |
 | Always          | Event order is the order in the round        | Send the choice; server accepts or rejects |
 
@@ -23,10 +24,16 @@ Inbound / outbound use tagged envelopes:
 }
 // outbound
 {
-  type: ('playerChoice' | 'gameEffect' | 'gameSnapshot' | 'choiceRejected',
+  type: ('playerChoice' |
+    'gameEffect' |
+    'gameSnapshot' |
+    'eventLog' |
+    'choiceRejected',
     payload);
 }
 ```
+
+`eventLog` is every event of the game so far, oldest first: each projected for the seat, or whole for the bot-vs-bot watcher. It is not sent with a round's snapshot, because the client already holds those events.
 
 Opponent `chooseCard` card fields are redacted to `'hidden'` via `projectEventForVisibility` in `prevail-rules`. Commit events (`commitToMelee`, `commitToMovement`, `commitToRangedAttack`, `commitToRangedDefense`) are not redacted: a commitment is public as soon as it is made, so the opponent's commit keeps its real card.
 

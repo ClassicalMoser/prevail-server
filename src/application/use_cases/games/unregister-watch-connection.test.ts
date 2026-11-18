@@ -20,7 +20,8 @@ describe('unregisterWatchConnection function', () => {
 
       // Once closed, it is no longer a registered watcher at all.
       expect(stepped).toMatchObject({ status: 400, success: false });
-      expect(sent).toHaveLength(1);
+      // Only what registration sent: the opening snapshot and its event log.
+      expect(sent).toHaveLength(2);
     },
   );
 

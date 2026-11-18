@@ -14,6 +14,9 @@ type GameSessionOutbound =
   | { type: 'playerChoice'; payload: unknown }
   | { type: 'gameEffect'; payload: unknown }
   | { type: 'gameSnapshot'; payload: unknown }
+  // Every event so far, oldest first, projected for the seat; sent right
+  // after a snapshot on connect and on resync, so a reload keeps the log.
+  | { type: 'eventLog'; payload: readonly unknown[] }
   | { type: 'choiceRejected'; payload: FailValidationResult };
 
 /** Seat socket handle registered with the session fanout. */
@@ -34,6 +37,9 @@ type GameWatchOutbound =
   | { type: 'playerChoice'; payload: unknown }
   | { type: 'gameEffect'; payload: unknown }
   | { type: 'gameSnapshot'; payload: unknown }
+  // Every event so far, oldest first, unprojected; sent right after a
+  // snapshot on connect and on resync, so a reload keeps the log.
+  | { type: 'eventLog'; payload: readonly unknown[] }
   | { type: 'stepRejected'; payload: FailValidationResult };
 
 /** Socket handle watching a bot-vs-bot game. It has no seat. */

@@ -3,6 +3,7 @@ import { gameNotFound } from '@application/composable/game-session/access/game-n
 import { getWatchers } from '@application/composable/game-session/fanout/get-watchers';
 import { enqueue } from '@application/composable/game-session/session/enqueue';
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
+import { sendWatchSnapshotToConnection } from '@application/composable/game-session/fanout/send-watch-snapshot-to-connection';
 import { loadAuthoritativeGame } from '@application/composable/game-session/session/load-authoritative-game';
 import { requireBotVsBotSession } from '@application/composable/game-session/access/require-bot-vs-bot-session';
 import { tooManySocketsFailure } from '@application/composable/game-session/access/too-many-sockets-failure';
@@ -56,7 +57,7 @@ const registerWatchConnection = async (
       }
       // Join and snapshot inside the queue so no event lands between them.
       getWatchers(store, connection.gameId).add(connection);
-      connection.send({ payload: game.gameState, type: 'gameSnapshot' });
+      sendWatchSnapshotToConnection(connection, game);
       return { data: undefined, success: true };
     },
   );

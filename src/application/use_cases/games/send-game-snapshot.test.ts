@@ -108,7 +108,11 @@ describe('sendGameSnapshot function', () => {
       gate.dispatchEvent(new Event('open'));
       await held;
       await resync;
-      expect(sent).toHaveLength(1);
+      // The snapshot and its event log, once each.
+      expect(sent).toMatchObject([
+        { type: 'gameSnapshot' },
+        { type: 'eventLog' },
+      ]);
     },
   );
 });

@@ -2,6 +2,7 @@ import type { DataErrorSignature, GameWatchConnection } from '@ports';
 import { gameNotFound } from '@application/composable/game-session/access/game-not-found';
 import { enqueue } from '@application/composable/game-session/session/enqueue';
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
+import { sendWatchSnapshotToConnection } from '@application/composable/game-session/fanout/send-watch-snapshot-to-connection';
 import { loadAuthoritativeGame } from '@application/composable/game-session/session/load-authoritative-game';
 import { requireRegisteredWatcher } from '@application/composable/game-session/access/require-registered-watcher';
 
@@ -37,7 +38,7 @@ const sendWatchSnapshot = async (
         const missing = gameNotFound();
         return missing;
       }
-      connection.send({ payload: game.gameState, type: 'gameSnapshot' });
+      sendWatchSnapshotToConnection(connection, game);
       return { data: undefined, success: true };
     },
   );

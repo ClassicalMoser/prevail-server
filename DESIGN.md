@@ -77,6 +77,7 @@ A socket receives the game as a stream of events, never as a board resent on eve
 | When                           | Server sends                         | Client does               |
 | ------------------------------ | ------------------------------------ | ------------------------- |
 | Connect, a new round, resync   | `gameSnapshot`                       | Replace its state         |
+| Connect, resync                | `eventLog`, after the `gameSnapshot` | Replace its event history |
 | A choice or effect is applied  | `playerChoice` or `gameEffect`       | Fold it with `applyEvent` |
 | A seat's choice is refused     | `choiceRejected`, to that seat only  | Keep its state            |
 | A watcher's step plays nothing | `stepRejected`, to that watcher only | Keep its state            |
