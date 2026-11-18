@@ -8,7 +8,7 @@ import {
   blackMiniStarterArmy,
   whiteMiniStarterArmy,
 } from '@classicalmoser/prevail-rules/sampleValues';
-import type { PortResponse } from '@classicalmoser/prevail-rules/application';
+import type { RunnerResponse } from '@classicalmoser/prevail-rules/application';
 import { gameSessionStore, recordingLogger } from '@testing';
 import type { RecordingLogger } from '@testing';
 import type { GameSessionStore } from '../session/game-session-store';
@@ -48,12 +48,16 @@ const acceptedUntil =
   (
     limit: number,
     submitted: { count: number },
-  ): (() => Promise<PortResponse<void>>) =>
+  ): (() => Promise<RunnerResponse<void>>) =>
   async () => {
     submitted.count += 1;
-    const response: PortResponse<void> =
+    const response: RunnerResponse<void> =
       submitted.count > limit
-        ? { errorReason: 'choice refused', result: false }
+        ? {
+            errorReason: 'choice refused',
+            failure: 'choiceRefused',
+            result: false,
+          }
         : { data: undefined, result: true };
     return response;
   };
@@ -91,10 +95,12 @@ const vsBotStoreAt = (
   });
   vi.mocked(store.runner.advanceUntilPlayerChoice).mockResolvedValue({
     errorReason: 'advance refused',
+    failure: 'gameOver',
     result: false,
   });
   vi.mocked(store.runner.handlePlayerChoiceSubmission).mockResolvedValue({
     errorReason: 'choice refused',
+    failure: 'choiceRefused',
     result: false,
   });
   const built = { logger, store };

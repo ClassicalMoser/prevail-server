@@ -56,6 +56,7 @@ describe('playBotVsBotChoice function', () => {
           .fn<GameRunner['handlePlayerChoiceSubmission']>()
           .mockResolvedValue({
             errorReason: 'choice refused',
+            failure: 'choiceRefused',
             result: false,
           }),
       };
