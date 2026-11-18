@@ -12,6 +12,9 @@ const CREATE_GAME_FAILED: ErrorSignature = {
   success: false,
 };
 
+// TODO(wrong): rules now keeps the stream on the game itself, so saving the
+// game is the only write; there is no stream to open, and no second write
+// to fail.
 /**
  * Save a new game and open the event stream its setup events will go into.
  *
@@ -37,18 +40,6 @@ const persistNewGame = async (
   if (!saved.result) {
     store.logger.error(
       `persistNewGame: saving game ${game.id} failed: ${saved.errorReason}`,
-    );
-    return CREATE_GAME_FAILED;
-  }
-
-  // Without this stream the first setup event would have nowhere to be filed.
-  const stream = await store.enginePorts.eventStreamStorage.newEventStream(
-    game.id,
-    game.gameState.currentRoundState.roundNumber,
-  );
-  if (!stream.result) {
-    store.logger.error(
-      `persistNewGame: opening the event stream of game ${game.id} failed: ${stream.errorReason}`,
     );
     return CREATE_GAME_FAILED;
   }

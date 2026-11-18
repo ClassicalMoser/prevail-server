@@ -11,11 +11,10 @@ const game = buildNewGame({
   whitePlayerId: 'white-player',
 });
 
-// Rules-side storage ports are mocked, so each write can be made to succeed or fail on demand.
-/** A store whose engine writes succeed, except the one the test names. */
+// Rules-side storage ports are mocked, so the save can be made to succeed or fail on demand.
+/** A store whose game save succeeds, or fails with the reason the test names. */
 const storeWhere = (fails: {
   save?: string;
-  stream?: string;
 }): ReturnType<typeof gameSessionStore> => {
   const store = gameSessionStore({ logger: recordingLogger() });
   vi.mocked(store.enginePorts.gameStorage.saveNewGame).mockResolvedValue(
@@ -23,71 +22,40 @@ const storeWhere = (fails: {
       ? { data: undefined, result: true }
       : { errorReason: fails.save, result: false },
   );
-  vi.mocked(
-    store.enginePorts.eventStreamStorage.newEventStream,
-  ).mockResolvedValue(
-    fails.stream === undefined
-      ? { data: [], result: true }
-      : { errorReason: fails.stream, result: false },
-  );
   return store;
 };
 
 describe('persistNewGame function', () => {
   it(
-    'saves the game and opens its round 0 stream',
+    'saves the game, with its stream of events still empty',
     { timeout: 5000 },
     async () => {
       expect.hasAssertions();
 
-      // Both writes succeed.
+      // The save succeeds.
       const store = storeWhere({});
 
       await expect(persistNewGame(store, game)).resolves.toBeUndefined();
-      expect(
-        store.enginePorts.eventStreamStorage.newEventStream,
-      ).toHaveBeenCalledWith('game-1', 0);
+      // The game is saved as built: nothing played, so no events recorded.
+      expect(store.enginePorts.gameStorage.saveNewGame).toHaveBeenCalledWith(
+        expect.objectContaining({ events: [], id: 'game-1' }),
+      );
     },
   );
 
-  it(
-    'answers 500 and opens no stream when the save fails',
-    { timeout: 5000 },
-    async () => {
-      expect.hasAssertions();
+  it('answers 500 when the save fails', { timeout: 5000 }, async () => {
+    expect.hasAssertions();
 
-      // Saving the game fails; no event stream should be opened for a game that was not saved.
-      const store = storeWhere({ save: 'disk full' });
+    // Saving the game fails.
+    const store = storeWhere({ save: 'disk full' });
 
-      // The creator gets a fixed message; storage's own reason is not theirs to read.
-      await expect(persistNewGame(store, game)).resolves.toStrictEqual({
-        message: 'Failed to create game',
-        status: 500,
-        success: false,
-      });
-      expect(
-        store.enginePorts.eventStreamStorage.newEventStream,
-      ).not.toHaveBeenCalled();
-    },
-  );
-
-  it(
-    'answers 500 when the stream cannot be opened',
-    { timeout: 5000 },
-    async () => {
-      expect.hasAssertions();
-
-      // The game saves but its event stream cannot be opened; the creator still gets the failure.
-      const store = storeWhere({ stream: 'no stream' });
-
-      // The creator gets a fixed message; storage's own reason is not theirs to read.
-      await expect(persistNewGame(store, game)).resolves.toStrictEqual({
-        message: 'Failed to create game',
-        status: 500,
-        success: false,
-      });
-    },
-  );
+    // The creator gets a fixed message; storage's own reason is not theirs to read.
+    await expect(persistNewGame(store, game)).resolves.toStrictEqual({
+      message: 'Failed to create game',
+      status: 500,
+      success: false,
+    });
+  });
 
   it(
     "logs storage's reason when the save fails",
@@ -105,26 +73,6 @@ describe('persistNewGame function', () => {
       // The operator's log keeps the reason the creator was not shown.
       expect(logger.errors).toStrictEqual([
         'persistNewGame: saving game game-1 failed: disk full',
-      ]);
-    },
-  );
-
-  it(
-    "logs storage's reason when the stream cannot be opened",
-    { timeout: 5000 },
-    async () => {
-      expect.hasAssertions();
-
-      // The game saves, but its event stream fails with storage's own reason.
-      const logger = recordingLogger();
-      const store = storeWhere({ stream: 'no stream' });
-      store.logger = logger;
-
-      await persistNewGame(store, game);
-
-      // The operator's log keeps the reason the creator was not shown.
-      expect(logger.errors).toStrictEqual([
-        'persistNewGame: opening the event stream of game game-1 failed: no stream',
       ]);
     },
   );

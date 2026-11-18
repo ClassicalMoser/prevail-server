@@ -1,5 +1,10 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import type { Event, GameState } from '@classicalmoser/prevail-rules/domain';
+import { createEmptyGameState } from '@classicalmoser/prevail-rules/domain';
+import type {
+  AuthoritativeGameState,
+  Event,
+  Game,
+} from '@classicalmoser/prevail-rules/domain';
 import { recordingLogger } from '@testing';
 import { createFanoutEnginePorts } from './create-fanout-engine-ports';
 
@@ -12,7 +17,32 @@ const choiceEvent = {
   player: 'white',
 } as Event; // narrow fixture; Event is a large domain union
 
-const someState = {} as GameState; // the hook only forwards the state; its contents are not read
+// An army with no units or command cards: the ports only store the game.
+const placeholderArmy = {
+  commandCards: [],
+  id: '550e8400-e29b-41d4-a716-446655440099',
+  name: 'Test Army',
+  units: [],
+};
+
+// A mini game in setup (round 0) with nothing recorded, stored before any
+// event is, as a created game is.
+const setupGame: Game = {
+  blackArmy: placeholderArmy,
+  blackPlayer: 'black',
+  events: [],
+  gameMode: 'mini',
+  gameState: createEmptyGameState('mini'),
+  id: 'game-1',
+  whiteArmy: placeholderArmy,
+  whitePlayer: 'white',
+};
+
+/** The setup state moved on to the given round, as a round's last event leaves it. */
+const stateInRound = (roundNumber: number): AuthoritativeGameState => ({
+  ...setupGame.gameState,
+  currentRoundState: { ...setupGame.gameState.currentRoundState, roundNumber },
+});
 
 /** A session that records what the engine hooks send it. */
 // A session stand-in that records what the engine hooks send it, in place of
@@ -53,12 +83,12 @@ describe('createFanoutEnginePorts function', () => {
         createFanoutEnginePorts(recordingLogger());
       const { session, events } = recordingSession();
       bindSession(session);
-      // The round-0 stream must exist before an event can be added.
-      await enginePorts.eventStreamStorage.newEventStream('game-1', 0);
-      await enginePorts.eventStreamStorage.addEventToStream(
+      // The game must be stored before an event can be recorded on it.
+      await enginePorts.gameStorage.saveNewGame(setupGame);
+      await enginePorts.gameStorage.recordEvent(
         'game-1',
-        0,
         choiceEvent,
+        setupGame.gameState,
       );
 
       // Watchers hear of each appended event: the session got this game id and
@@ -68,27 +98,53 @@ describe('createFanoutEnginePorts function', () => {
   );
 
   it(
-    'sends a saved round snapshot to the bound session',
+    'sends a round snapshot to the bound session when an event begins a round',
     { timeout: 5000 },
     async () => {
       expect.hasAssertions();
 
-      // The same wiring for round snapshots.
+      // The same wiring for round snapshots: an event recorded in setup whose
+      // state is round 2's is the event that began round 2.
       const { enginePorts, bindSession } =
         createFanoutEnginePorts(recordingLogger());
       const { session, snapshots } = recordingSession();
       bindSession(session);
-      await enginePorts.roundSnapshotStorage.saveRoundSnapshot(
+      await enginePorts.gameStorage.saveNewGame(setupGame);
+      await enginePorts.gameStorage.recordEvent(
         'game-1',
-        2,
-        someState,
+        choiceEvent,
+        stateInRound(2),
       );
       // The snapshot fan-out is asynchronous, so the test waits briefly before
       // looking.
       await delay(10);
 
-      // The session was told game-1 saved a snapshot for round 2.
+      // The session was told game-1 began round 2.
       expect(snapshots).toStrictEqual([['game-1', 2]]);
+    },
+  );
+
+  it(
+    'sends no round snapshot for an event within a round',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // An event whose state is still the round it was applied in.
+      const { enginePorts, bindSession } =
+        createFanoutEnginePorts(recordingLogger());
+      const { session, snapshots } = recordingSession();
+      bindSession(session);
+      await enginePorts.gameStorage.saveNewGame(setupGame);
+      await enginePorts.gameStorage.recordEvent(
+        'game-1',
+        choiceEvent,
+        setupGame.gameState,
+      );
+      await delay(10);
+
+      // Only a round's turn reconciles the sockets; the event alone went out.
+      expect(snapshots).toStrictEqual([]);
     },
   );
 
@@ -101,13 +157,13 @@ describe('createFanoutEnginePorts function', () => {
       // No session is bound: this is a game being set up before anyone is
       // connected.
       const { enginePorts } = createFanoutEnginePorts(recordingLogger());
-      await enginePorts.eventStreamStorage.newEventStream('game-1', 0);
+      await enginePorts.gameStorage.saveNewGame(setupGame);
 
       await expect(
-        enginePorts.eventStreamStorage.addEventToStream(
+        enginePorts.gameStorage.recordEvent(
           'game-1',
-          0,
           choiceEvent,
+          stateInRound(1),
         ),
         // The write still succeeds; there is just nobody to tell.
       ).resolves.toMatchObject({ result: true });
@@ -132,10 +188,11 @@ describe('createFanoutEnginePorts function', () => {
           throw new Error('storage is down');
         },
       });
-      await enginePorts.roundSnapshotStorage.saveRoundSnapshot(
+      await enginePorts.gameStorage.saveNewGame(setupGame);
+      await enginePorts.gameStorage.recordEvent(
         'game-1',
-        2,
-        someState,
+        choiceEvent,
+        stateInRound(2),
       );
       // The snapshot fan-out is detached, so the test waits briefly for it.
       await delay(10);

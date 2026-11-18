@@ -1,6 +1,7 @@
 import type { GameStorage } from '@classicalmoser/prevail-rules/application';
 import type { Game } from '@classicalmoser/prevail-rules/domain';
 import type { ForgetsGames } from './forgets-games';
+import type { InMemoryEnginePortHooks } from './in-memory-engine-port-hooks';
 import { fail, ok, okVoid } from './port-response';
 
 /**
@@ -11,9 +12,16 @@ import { fail, ok, okVoid } from './port-response';
  *
  * `forgetGame` drops a game when its session is evicted.
  *
+ * Each recorded event joins the game's stream and moves its state on, and is
+ * then handed to the fan-out hooks: every event to `onEventAppended`, and one
+ * that changed the round number also to `onNewRound`.
+ *
+ * @param hooks - Callbacks fired after an event is recorded (for WS fanout).
  * @returns A GameStorage implementation backed by a Map.
  */
-const createInMemoryGameStorage = (): GameStorage & ForgetsGames => {
+const createInMemoryGameStorage = (
+  hooks: InMemoryEnginePortHooks = {},
+): GameStorage & ForgetsGames => {
   const games = new Map<string, Game>();
 
   return {
@@ -45,7 +53,7 @@ const createInMemoryGameStorage = (): GameStorage & ForgetsGames => {
       const response = okVoid();
       return response;
     },
-    updateGameState: async (gameId, gameState) => {
+    recordEvent: async (gameId, event, gameState) => {
       const existing = games.get(gameId);
       if (existing === undefined) {
         const response = fail('Game not found');
@@ -56,7 +64,25 @@ const createInMemoryGameStorage = (): GameStorage & ForgetsGames => {
         const response = fail('Only authoritative game state is stored');
         return response;
       }
-      games.set(gameId, { ...existing, gameState });
+      // The event joins the game's stream and its state moves on together, so
+      // the record and the state it loads with never disagree.
+      games.set(gameId, {
+        ...existing,
+        events: [...existing.events, event],
+        gameState,
+      });
+      // An event belongs to the round it was applied in; the state it led to
+      // may already be the next round's.
+      const appliedInRound = existing.gameState.currentRoundState.roundNumber;
+      const nextRound = gameState.currentRoundState.roundNumber;
+      // Fan out only after the game is stored, so a socket that resyncs on
+      // hearing the event reads the game that includes it.
+      hooks.onEventAppended?.(gameId, appliedInRound, event);
+      // Setup ending, or a round's cleanup, moves the round number on. That
+      // event's state is the new round's opening, which sockets reconcile to.
+      if (nextRound !== appliedInRound) {
+        hooks.onNewRound?.(gameId, nextRound, gameState);
+      }
       const response = okVoid();
       return response;
     },

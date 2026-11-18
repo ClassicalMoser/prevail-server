@@ -74,10 +74,18 @@ describe('stepBotVsBotGame function', () => {
     // The opening snapshot is the stored state; end the game from it.
     const opening = authoritativeGameStateSchema.parse(sent[0]?.payload);
     // Set a winner directly in storage: a finished game owes no further choice.
-    await enginePorts.gameStorage.updateGameState(gameId, {
-      ...opening,
-      winner: 'white',
-    });
+    // Storage only moves a state on by recording an event; a declined retreat
+    // stands in for whatever ended the game.
+    await enginePorts.gameStorage.recordEvent(
+      gameId,
+      {
+        choiceType: 'chooseWhetherToRetreat',
+        choosesToRetreat: false,
+        eventType: 'playerChoice',
+        player: 'white',
+      },
+      { ...opening, winner: 'white' },
+    );
 
     const stepped = await stepBotVsBotGame(store, connection);
 

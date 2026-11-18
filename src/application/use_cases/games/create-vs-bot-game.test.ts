@@ -72,28 +72,17 @@ describe('createVsBotGame function', () => {
       });
       assert.ok(created.success);
 
-      // Setup happens in round 0, so only round 0 has a stream; round 1 has none yet.
-      const streamForProcessRound =
-        await enginePorts.eventStreamStorage.getEventStream(created.data, 0);
-      const wrongRoundStream =
-        await enginePorts.eventStreamStorage.getEventStream(created.data, 1);
-      expect({
-        stream: streamForProcessRound,
-        wrongRound: wrongRoundStream,
-      }).toStrictEqual({
-        stream: { data: expect.any(Array), result: true },
-        wrongRound: { data: undefined, result: true },
-      });
-
       // A fresh mini game opens with white owing its setup, so the stored game is playable.
       const game = await enginePorts.gameStorage.getGame(created.data, 'mini');
       expect(game).toMatchObject({ result: true, data: expect.anything() });
       assert.ok(game !== undefined);
       assert.ok(game.result);
 
-      const options = getLegalPlayerChoiceOptions(
-        gameSchema.parse(game.data).gameState,
-      );
+      const stored = gameSchema.parse(game.data);
+      // Setup happens in round 0, and the game keeps its own stream of events
+      // from there; no round has begun yet.
+      expect(stored.gameState.currentRoundState.roundNumber).toBe(0);
+      const options = getLegalPlayerChoiceOptions(stored.gameState);
       expect(options).toMatchObject({ choiceType: 'setupUnits' });
       assert.ok(options !== null);
       assert.ok(options.choiceType === 'setupUnits');

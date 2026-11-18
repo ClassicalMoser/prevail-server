@@ -41,7 +41,7 @@ const createFanoutEnginePorts = (
     },
     // A new round's snapshot is sent off the write path, so a slow socket
     // never holds up the engine.
-    onRoundSnapshotSaved: (gameId, round, state) => {
+    onNewRound: (gameId, round, state) => {
       const session = slot.session;
       if (session === undefined) {
         return;

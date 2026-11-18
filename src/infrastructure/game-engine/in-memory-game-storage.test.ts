@@ -1,4 +1,4 @@
-import type { Game } from '@classicalmoser/prevail-rules/domain';
+import type { Event, Game } from '@classicalmoser/prevail-rules/domain';
 import { createEmptyGameState } from '@classicalmoser/prevail-rules/domain';
 import { createInMemoryGameStorage } from './in-memory-game-storage';
 
@@ -15,6 +15,7 @@ const placeholderArmy = {
 const sampleGame = (): Game => ({
   blackArmy: placeholderArmy,
   blackPlayer: 'black',
+  events: [],
   gameMode: 'mini',
   gameState: createEmptyGameState('mini'),
   id: '550e8400-e29b-41d4-a716-446655440010',
@@ -73,7 +74,7 @@ describe('createInMemoryGameStorage function', () => {
   );
 
   it(
-    'updates game state for a stored game and fails when missing',
+    'records an event on a stored game and fails when missing',
     { timeout: 5000 },
     async () => {
       expect.hasAssertions();
@@ -83,12 +84,20 @@ describe('createInMemoryGameStorage function', () => {
       await storage.saveNewGame(game);
       // A fresh empty state stands for the state after play.
       const nextState = createEmptyGameState('mini');
+      // One small event stands for whatever was played.
+      const event: Event = {
+        choiceType: 'chooseWhetherToRetreat',
+        choosesToRetreat: false,
+        eventType: 'playerChoice',
+        player: 'white',
+      };
 
-      const updated = await storage.updateGameState(game.id, nextState);
-      const missing = await storage.updateGameState('missing', nextState);
+      const updated = await storage.recordEvent(game.id, event, nextState);
+      const missing = await storage.recordEvent('missing', event, nextState);
 
-      // A stored game takes the new state.
+      // A stored game takes the event and the new state.
       expect(updated).toStrictEqual({ data: undefined, result: true });
+      // TODO(wrong): it is recording an event now, not updating the state.
       // Updating a game that was never saved fails, instead of creating it.
       expect(missing).toStrictEqual({
         errorReason: 'Game not found',

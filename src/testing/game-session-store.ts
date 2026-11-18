@@ -34,22 +34,11 @@ const idleRunner = (): GameRunner => ({
  */
 const idleEnginePorts = (): EnginePorts => ({
   random: mathRandom,
-  eventStreamStorage: {
-    addEventToStream: vi.fn(),
-    flushEventStream: vi.fn(),
-    getEventStream: vi.fn(),
-    newEventStream: vi.fn(),
-    truncateEventStream: vi.fn(),
-  },
   gameStateSubscribers: [],
   gameStorage: {
     getGame: vi.fn(),
+    recordEvent: vi.fn(),
     saveNewGame: vi.fn(),
-    updateGameState: vi.fn(),
-  },
-  roundSnapshotStorage: {
-    getRoundSnapshot: vi.fn(),
-    saveRoundSnapshot: vi.fn(),
   },
 });
 

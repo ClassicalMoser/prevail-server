@@ -33,6 +33,8 @@ const buildNewGame = (input: {
   const game: Game = {
     blackArmy: input.blackArmy,
     blackPlayer: input.blackPlayerId,
+    // Nothing has been played, so the game's stream starts empty.
+    events: [],
     gameMode: input.gameMode,
     gameState,
     id: input.gameId,

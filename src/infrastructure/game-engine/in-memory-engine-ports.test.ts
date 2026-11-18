@@ -15,6 +15,7 @@ const placeholderArmy = {
 const sampleGame = (): Game => ({
   blackArmy: placeholderArmy,
   blackPlayer: 'black',
+  events: [],
   gameMode: 'mini',
   gameState: createEmptyGameState('mini'),
   id: '550e8400-e29b-41d4-a716-446655440010',
@@ -26,6 +27,8 @@ describe('in-memory engine ports', () => {
   it('saves and loads a game by id and mode', { timeout: 5000 }, async () => {
     expect.hasAssertions();
 
+    // TODO(wrong): there is one storage now, games, each holding its own
+    // stream of events; rules dropped the round snapshots.
     // The ports hold games, event streams and round snapshots in memory, as a
     // live game does between database writes.
     const ports = createInMemoryEnginePorts();
@@ -40,22 +43,22 @@ describe('in-memory engine ports', () => {
   });
 
   it(
-    'notifies onEventAppended when an event is added',
+    'notifies onEventAppended when an event is recorded',
     { timeout: 5000 },
     async () => {
       expect.hasAssertions();
 
       // The hook records what the server would broadcast to watchers when an
-      // event is appended.
-      const appended: Event[] = [];
+      // event is appended, and the round it was applied in.
+      const appended: [number, Event][] = [];
       const ports = createInMemoryEnginePorts({
-        onEventAppended: (_gameId, _round, event) => {
-          appended.push(event);
+        onEventAppended: (_gameId, round, event) => {
+          appended.push([round, event]);
         },
       });
-
-      // The round-1 stream must exist before an event can be added.
-      await ports.eventStreamStorage.newEventStream(sampleGame().id, 1);
+      // The game must be stored before an event can be recorded on it.
+      const game = sampleGame();
+      await ports.gameStorage.saveNewGame(game);
       // A white player's choice not to retreat, one small event.
       const event: Event = {
         choiceType: 'chooseWhetherToRetreat',
@@ -64,75 +67,114 @@ describe('in-memory engine ports', () => {
         player: 'white',
       };
 
-      const result = await ports.eventStreamStorage.addEventToStream(
-        sampleGame().id,
-        1,
+      const result = await ports.gameStorage.recordEvent(
+        game.id,
         event,
+        game.gameState,
       );
 
       expect(result.result).toBe(true);
-      // The hook received exactly the event that was stored.
-      expect(appended).toStrictEqual([event]);
+      // The hook received exactly the event that was stored, filed under
+      // round 0, the round it was applied in.
+      expect(appended).toStrictEqual([[0, event]]);
     },
   );
 
   it(
-    'notifies onRoundSnapshotSaved when a snapshot is saved',
+    'notifies onNewRound only when an event moves the round on',
     { timeout: 5000 },
     async () => {
       expect.hasAssertions();
 
-      // The hook records which round numbers got a snapshot.
-      const saved: number[] = [];
+      // The hook records which round numbers began.
+      const begun: number[] = [];
       const ports = createInMemoryEnginePorts({
-        onRoundSnapshotSaved: (_gameId, roundNumber) => {
-          saved.push(roundNumber);
+        onNewRound: (_gameId, roundNumber) => {
+          begun.push(roundNumber);
         },
       });
+      const game = sampleGame();
+      await ports.gameStorage.saveNewGame(game);
+      const event: Event = {
+        choiceType: 'chooseWhetherToRetreat',
+        choosesToRetreat: false,
+        eventType: 'playerChoice',
+        player: 'white',
+      };
+      // Only the round number matters here: the first event stays in round 0,
+      // the second leaves the game in round 1.
+      const roundOne = {
+        ...game.gameState,
+        currentRoundState: {
+          ...game.gameState.currentRoundState,
+          roundNumber: 1,
+        },
+      };
 
-      // An empty mini-mode state is enough: only the round number matters here.
-      const state = createEmptyGameState('mini');
-      const result = await ports.roundSnapshotStorage.saveRoundSnapshot(
-        sampleGame().id,
-        1,
-        state,
-      );
+      await ports.gameStorage.recordEvent(game.id, event, game.gameState);
+      await ports.gameStorage.recordEvent(game.id, event, roundOne);
 
-      expect(result.result).toBe(true);
-      // The hook saw round 1, the round the snapshot was saved for.
-      expect(saved).toStrictEqual([1]);
+      // Round 1 began once, on the event that moved the game into it.
+      expect(begun).toStrictEqual([1]);
     },
   );
 
   it(
-    'forgets a game in its game, stream and snapshot storage at once',
+    'keeps each recorded event on its game, in order',
     { timeout: 5000 },
     async () => {
       expect.hasAssertions();
 
-      // A game with its round-0 stream and a round snapshot, then evicted.
+      // Two events recorded on a stored game, as the engine records a game's
+      // record of play.
       const ports = createInMemoryEnginePorts();
       const game = sampleGame();
       await ports.gameStorage.saveNewGame(game);
-      await ports.eventStreamStorage.newEventStream(game.id, 0);
-      await ports.roundSnapshotStorage.saveRoundSnapshot(
+      const stays: Event = {
+        choiceType: 'chooseWhetherToRetreat',
+        choosesToRetreat: false,
+        eventType: 'playerChoice',
+        player: 'white',
+      };
+      const retreats: Event = { ...stays, choosesToRetreat: true };
+
+      await ports.gameStorage.recordEvent(game.id, stays, game.gameState);
+      await ports.gameStorage.recordEvent(game.id, retreats, game.gameState);
+
+      // The game loads with both events, first recorded first.
+      await expect(
+        ports.gameStorage.getGame(game.id, 'mini'),
+      ).resolves.toMatchObject({ data: { events: [stays, retreats] } });
+    },
+  );
+
+  it(
+    'forgets a game, with its stream of events',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // A game with an event recorded on it, then evicted.
+      const ports = createInMemoryEnginePorts();
+      const game = sampleGame();
+      await ports.gameStorage.saveNewGame(game);
+      await ports.gameStorage.recordEvent(
         game.id,
-        1,
+        {
+          choiceType: 'chooseWhetherToRetreat',
+          choosesToRetreat: false,
+          eventType: 'playerChoice',
+          player: 'white',
+        },
         game.gameState,
       );
 
       ports.forgetGame(game.id);
 
-      // Nothing of the game is left in any of the three.
+      // Nothing of the game is left: its events went with it.
       await expect(
         ports.gameStorage.getGame(game.id, 'mini'),
       ).resolves.toBeUndefined();
-      await expect(
-        ports.eventStreamStorage.getEventStream(game.id, 0),
-      ).resolves.toStrictEqual({ data: undefined, result: true });
-      await expect(
-        ports.roundSnapshotStorage.getRoundSnapshot(game.id, 1),
-      ).resolves.toStrictEqual({ data: undefined, result: true });
     },
   );
 });

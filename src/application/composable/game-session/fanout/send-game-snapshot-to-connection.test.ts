@@ -14,6 +14,7 @@ const placeholderArmy = {
 const sampleGame = (): Game => ({
   blackArmy: placeholderArmy,
   blackPlayer: 'black',
+  events: [],
   gameMode: 'mini',
   gameState: createEmptyGameState('mini'),
   id: '550e8400-e29b-41d4-a716-446655440010',

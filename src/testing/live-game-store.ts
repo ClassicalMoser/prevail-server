@@ -31,7 +31,7 @@ const liveGameStore = (
         fanoutEvent(slot.store, gameId, event);
       }
     },
-    onRoundSnapshotSaved: (gameId, roundNumber, gameState) => {
+    onNewRound: (gameId, roundNumber, gameState) => {
       if (slot.store !== undefined) {
         fanoutRoundSnapshot({
           gameId,

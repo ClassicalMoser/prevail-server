@@ -99,6 +99,8 @@ Every change to a game runs through that game's queue (`enqueue`): a seat's choi
 
 Events reach sockets through the engine's own storage writes. The in-memory engine ports take two hooks, `onEventAppended` and `onRoundSnapshotSaved`, and composition points them at `fanoutEvent` and `fanoutRoundSnapshot`. There is no second event bus. The engine ports must exist before the session use cases that need them, so composition hands the hooks a late-bound reference to the session, which is set before any request runs.
 
+Rules keeps a game's events on the game itself: one write, `recordEvent`, stores each event with the state it led to. There is no per-round stream or round snapshot to store. So the second hook is now `onNewRound`, not `onRoundSnapshotSaved`. The in-memory game storage fires it when a recorded event moves the round number on, which is when rules used to save a round snapshot. The messages a socket receives are unchanged.
+
 ### The bot
 
 The bot's decisions come from `prevail-rules/bot`. `getSeatChoice` is the one place the server calls it. It hands the bot the seat's projected view, not the authoritative game, so the bot sees what a human in that seat would. The server asks the bot only for a seat that owes a choice (`findOwingSeats`), because the rules bot throws for a seat that does not.
