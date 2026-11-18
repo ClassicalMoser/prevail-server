@@ -43,8 +43,8 @@ const createGameRoutes = (
       gameSessionUseCases.createBotVsBotGame(subject, request.body),
     ),
   }),
-  // Only the subject who played the game may replay it, and only once it is
-  // over: until then the whole game would show both hands.
+  // Any subject may replay a game, since played games are public, but only
+  // once it is over: until then the whole game would show both hands.
   implementGetRoute(getGameReplayContract, logger, {
     handler: withSubject(async (subject, request) =>
       gameSessionUseCases.getGameReplay(subject, request.params.gameId),

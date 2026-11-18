@@ -118,8 +118,8 @@ interface GameSessionUseCasesPort {
     connection: GameSeatConnection,
   ) => Promise<DataErrorSignature<void>>;
   /**
-   * Serves a finished game whole, for replay, to the subject who played it:
-   * the human of a vs-bot game, or the creator of a bot-vs-bot game.
+   * Serves a finished game whole, for replay, to any subject: played games
+   * are public.
    */
   getGameReplay: (
     subject: string,

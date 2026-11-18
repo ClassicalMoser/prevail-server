@@ -86,7 +86,7 @@ The client folds events the same way the rules specs do, and a round snapshot re
 
 A `gameRecord` is rules' `ProjectedGame` in the socket's view: the opening state, every event so far and the current state, with no armies, since an army lists its hand. A reloaded client rebuilds both its board and its log from it. It replaces the earlier `eventLog`. `gameSnapshot` is the cheap catch-up when only the state is needed.
 
-A finished game is served whole, armies and all, by `GET /games/id/:gameId/replay`. Only the subject who played it may ask: the human of a vs-bot game, or the creator of a bot-vs-bot game. Anyone else gets 403, as at the sockets. A game still in play is refused with 409, because the whole game would show both hands. Live games are held in memory only, so a finished game can be replayed until it is evicted for idling.
+A finished game is served whole, armies and all, by `GET /games/id/:gameId/replay`. Any subject may ask, not only the one who played it: played games are public, with no personal data, chat or anything else to redact. A game still in play is refused with 409, because the whole game would show both hands. Live games are held in memory only, so a finished game can be replayed until it is evicted for idling.
 
 There is no round snapshot now. Rules guarantees that folding a view's projected events onto that view's state lands exactly on the server's state for that view, every view included (checked by replaying bot games, since prevail-rules 192a0605). A socket needs one snapshot, on connect, because a seat cannot build the opening state itself: that would take the opponent's hidden army. After that, events alone keep it exact. `requestGameSnapshot` stays for a client that wants to start over.
 
