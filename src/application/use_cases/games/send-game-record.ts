@@ -1,10 +1,9 @@
 import type { DataErrorSignature, GameSeatConnection } from '@ports';
-import { gameNotFound } from '@application/composable/game-session/access/game-not-found';
 import { enqueue } from '@application/composable/game-session/session/enqueue';
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
-import { loadAuthoritativeGame } from '@application/composable/game-session/session/load-authoritative-game';
+import { answerFailedRead } from '@application/composable/game-session/session/answer-failed-read';
+import { seatVisibility } from '@application/composable/game-session/access/seat-visibility';
 import { requireRegisteredSeat } from '@application/composable/game-session/access/require-registered-seat';
-import { sendGameRecordToConnection } from '@application/composable/game-session/fanout/send-game-record-to-connection';
 
 /**
  * Resend the whole game, in the seat's view, to an already registered socket.
@@ -34,18 +33,23 @@ const sendGameRecord = async (
     store,
     connection.gameId,
     async (): Promise<DataErrorSignature<void>> => {
-      const authoritative = await loadAuthoritativeGame(
-        store,
-        connection.gameId,
-        access.data.gameMode,
-      );
-      if (authoritative === undefined) {
-        const missing = gameNotFound();
-        return missing;
-      }
       // Projected to the seat's view, so the opponent's hand stays hidden in
       // the opening state and the history too.
-      sendGameRecordToConnection(connection, authoritative);
+      const record = await store.runner.requestGameRecord(
+        connection.gameId,
+        access.data.gameMode,
+        seatVisibility(connection.side),
+      );
+      if (!record.result) {
+        const failed = await answerFailedRead(
+          store,
+          connection.gameId,
+          access.data.gameMode,
+          record,
+        );
+        return failed;
+      }
+      connection.send({ payload: record.data, type: 'gameRecord' });
       return { data: undefined, success: true };
     },
   );

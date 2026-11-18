@@ -10,6 +10,7 @@ import type {
   PlayerSide,
   RandomSource,
 } from '@classicalmoser/prevail-rules/domain';
+import { seatVisibility } from '../access/seat-visibility';
 
 /** What `getSeatChoice` needs: the game, the seat the bot plays, and a random source. */
 interface GetSeatChoiceInput {
@@ -39,8 +40,7 @@ const getSeatChoice = (input: GetSeatChoiceInput): PlayerChoiceEvent => {
   // it is the same draw the bot used before.
   const random = input.random ?? mathRandom;
   // A seat sees the board and its own hand, the same as a human client would.
-  const visibility = seat === 'white' ? 'whiteSeen' : 'blackSeen';
-  const view = projectGameStateForVisibility(state, visibility);
+  const view = projectGameStateForVisibility(state, seatVisibility(seat));
   const choice = getBotChoice(view, seat, defaultBotTemperament, random);
   return choice;
 };

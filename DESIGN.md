@@ -82,6 +82,8 @@ A socket receives the game as a stream of events, never as a board resent on eve
 | A seat's choice is refused     | `choiceRejected`, to that seat only  | Keep its state            |
 | A watcher's step plays nothing | `stepRejected`, to that watcher only | Keep its state            |
 
+<!-- TODO(wrong): there is no round snapshot now; see below. -->
+
 The client folds events the same way the rules specs do, and a round snapshot reconciles any drift. `requestGameSnapshot` asks for one at any time.
 
 A `gameRecord` is rules' `ProjectedGame` in the socket's view: the opening state, every event so far and the current state, with no armies, since an army lists its hand. A reloaded client rebuilds both its board and its log from it. It replaces the earlier `eventLog`. `gameSnapshot` is the cheap catch-up when only the state is needed.
@@ -104,9 +106,13 @@ Browsers cannot set `Authorization` on a WebSocket upgrade, so `registerWs` also
 
 Every change to a game runs through that game's queue (`enqueue`): a seat's choice, the bot's turns that follow it, a step, a registration, a snapshot. Two of them never validate against the same stale state, and a resync cannot land in the middle of a step.
 
+<!-- TODO(wrong): only `onEventAppended` remains, pointed at `fanoutEvent`; see the next paragraph. -->
+
 Events reach sockets through the engine's own storage writes. The in-memory engine ports take two hooks, `onEventAppended` and `onRoundSnapshotSaved`, and composition points them at `fanoutEvent` and `fanoutRoundSnapshot`. There is no second event bus. The engine ports must exist before the session use cases that need them, so composition hands the hooks a late-bound reference to the session, which is set before any request runs.
 
 Rules keeps a game's events on the game itself: one write, `recordEvent`, stores each event with the state it led to. There is no per-round stream or round snapshot to store, and the server sends none, so only `onEventAppended` remains.
+
+Reads go through the rules runner too. A socket's snapshot is `requestGameStateSnapshot` and its record is `requestGameRecord`, each named with the socket's view: `seatVisibility` for a seat, `'authoritative'` for a watcher. The server neither loads nor projects these itself. The runner gives one failure for a game that is gone and a game it could not read, so `answerFailedRead` asks storage which it was: gone is 404, anything else is a fault and throws. The replay route still loads the whole game itself, armies included, because no runner read returns one.
 
 ### The bot
 

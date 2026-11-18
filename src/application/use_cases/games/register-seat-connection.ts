@@ -1,11 +1,10 @@
 import type { DataErrorSignature, GameSeatConnection } from '@ports';
 import { enqueue } from '@application/composable/game-session/session/enqueue';
 import { getConnections } from '@application/composable/game-session/fanout/get-connections';
-import { gameNotFound } from '@application/composable/game-session/access/game-not-found';
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
-import { loadAuthoritativeGame } from '@application/composable/game-session/session/load-authoritative-game';
+import { answerFailedRead } from '@application/composable/game-session/session/answer-failed-read';
+import { seatVisibility } from '@application/composable/game-session/access/seat-visibility';
 import { requireVsBotSeat } from '@application/composable/game-session/access/require-vs-bot-seat';
-import { sendGameRecordToConnection } from '@application/composable/game-session/fanout/send-game-record-to-connection';
 import { takeBotTurns } from '@application/composable/game-session/bot/take-bot-turns';
 import { tooManySocketsFailure } from '@application/composable/game-session/access/too-many-sockets-failure';
 
@@ -52,21 +51,28 @@ const registerSeatConnection = async (
       if (connection.side === meta.humanSide) {
         await takeBotTurns(store, connection.gameId);
       }
-      const afterBots = await loadAuthoritativeGame(
-        store,
+      // Read after the bot turns, in the seat's view, so the opponent's hand
+      // stays hidden in the opening state and the history too.
+      const afterBots = await store.runner.requestGameRecord(
         connection.gameId,
         meta.gameMode,
+        seatVisibility(connection.side),
       );
-      if (afterBots === undefined) {
-        const missing = gameNotFound();
-        return missing;
+      if (!afterBots.result) {
+        const failed = await answerFailedRead(
+          store,
+          connection.gameId,
+          meta.gameMode,
+          afterBots,
+        );
+        return failed;
       }
       // Join the fan-out set before sending, inside the queue, so no event
       // lands between the snapshot and the first streamed message.
       getConnections(store, connection.gameId).add(connection);
       // The whole game in the seat's view, so a reloaded client rebuilds both
       // its board and its log.
-      sendGameRecordToConnection(connection, afterBots);
+      connection.send({ payload: afterBots.data, type: 'gameRecord' });
       return { data: undefined, success: true };
     },
   );

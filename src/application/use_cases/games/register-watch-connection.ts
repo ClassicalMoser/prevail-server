@@ -1,10 +1,8 @@
 import type { DataErrorSignature, GameWatchConnection } from '@ports';
-import { gameNotFound } from '@application/composable/game-session/access/game-not-found';
 import { getWatchers } from '@application/composable/game-session/fanout/get-watchers';
 import { enqueue } from '@application/composable/game-session/session/enqueue';
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
-import { sendWatchRecordToConnection } from '@application/composable/game-session/fanout/send-watch-record-to-connection';
-import { loadAuthoritativeGame } from '@application/composable/game-session/session/load-authoritative-game';
+import { answerFailedRead } from '@application/composable/game-session/session/answer-failed-read';
 import { requireBotVsBotSession } from '@application/composable/game-session/access/require-bot-vs-bot-session';
 import { tooManySocketsFailure } from '@application/composable/game-session/access/too-many-sockets-failure';
 
@@ -49,17 +47,24 @@ const registerWatchConnection = async (
       if (crowded !== undefined) {
         return crowded;
       }
-      const game = await loadAuthoritativeGame(
-        store,
+      // Authoritative: both seats are bots, so there is no hand to hide.
+      const record = await store.runner.requestGameRecord(
         connection.gameId,
         access.data.gameMode,
+        'authoritative',
       );
-      if (game === undefined) {
-        return gameNotFound();
+      if (!record.result) {
+        const failed = await answerFailedRead(
+          store,
+          connection.gameId,
+          access.data.gameMode,
+          record,
+        );
+        return failed;
       }
       // Join and snapshot inside the queue so no event lands between them.
       getWatchers(store, connection.gameId).add(connection);
-      sendWatchRecordToConnection(connection, game);
+      connection.send({ payload: record.data, type: 'gameRecord' });
       return { data: undefined, success: true };
     },
   );

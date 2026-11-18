@@ -1,10 +1,8 @@
 import type { DataErrorSignature, GameWatchConnection } from '@ports';
-import { gameNotFound } from '@application/composable/game-session/access/game-not-found';
 import { enqueue } from '@application/composable/game-session/session/enqueue';
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
-import { loadAuthoritativeGame } from '@application/composable/game-session/session/load-authoritative-game';
+import { answerFailedRead } from '@application/composable/game-session/session/answer-failed-read';
 import { requireRegisteredWatcher } from '@application/composable/game-session/access/require-registered-watcher';
-import { sendWatchRecordToConnection } from '@application/composable/game-session/fanout/send-watch-record-to-connection';
 
 /**
  * Resend the whole game, authoritative, to a registered watcher.
@@ -31,16 +29,24 @@ const sendWatchRecord = async (
     store,
     connection.gameId,
     async (): Promise<DataErrorSignature<void>> => {
-      const game = await loadAuthoritativeGame(
-        store,
+      // Authoritative, as a watcher's snapshot is: nothing is hidden, and
+      // the record has the shape a seat gets, so a reloaded watcher rebuilds
+      // the board and the log the same way.
+      const record = await store.runner.requestGameRecord(
         connection.gameId,
         access.data.gameMode,
+        'authoritative',
       );
-      if (game === undefined) {
-        const missing = gameNotFound();
-        return missing;
+      if (!record.result) {
+        const failed = await answerFailedRead(
+          store,
+          connection.gameId,
+          access.data.gameMode,
+          record,
+        );
+        return failed;
       }
-      sendWatchRecordToConnection(connection, game);
+      connection.send({ payload: record.data, type: 'gameRecord' });
       return { data: undefined, success: true };
     },
   );

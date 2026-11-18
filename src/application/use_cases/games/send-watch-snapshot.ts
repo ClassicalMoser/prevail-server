@@ -1,9 +1,7 @@
 import type { DataErrorSignature, GameWatchConnection } from '@ports';
-import { gameNotFound } from '@application/composable/game-session/access/game-not-found';
 import { enqueue } from '@application/composable/game-session/session/enqueue';
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
-import { sendWatchSnapshotToConnection } from '@application/composable/game-session/fanout/send-watch-snapshot-to-connection';
-import { loadAuthoritativeGame } from '@application/composable/game-session/session/load-authoritative-game';
+import { answerFailedRead } from '@application/composable/game-session/session/answer-failed-read';
 import { requireRegisteredWatcher } from '@application/composable/game-session/access/require-registered-watcher';
 
 /**
@@ -29,16 +27,23 @@ const sendWatchSnapshot = async (
     store,
     connection.gameId,
     async (): Promise<DataErrorSignature<void>> => {
-      const game = await loadAuthoritativeGame(
-        store,
+      // Authoritative: both seats are bots, so there is no hand to hide. The
+      // events are not sent; that is the game record's job.
+      const snapshot = await store.runner.requestGameStateSnapshot(
         connection.gameId,
         access.data.gameMode,
+        'authoritative',
       );
-      if (game === undefined) {
-        const missing = gameNotFound();
-        return missing;
+      if (!snapshot.result) {
+        const failed = await answerFailedRead(
+          store,
+          connection.gameId,
+          access.data.gameMode,
+          snapshot,
+        );
+        return failed;
       }
-      sendWatchSnapshotToConnection(connection, game);
+      connection.send({ payload: snapshot.data, type: 'gameSnapshot' });
       return { data: undefined, success: true };
     },
   );

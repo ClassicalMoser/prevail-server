@@ -1,10 +1,9 @@
 import type { DataErrorSignature, GameSeatConnection } from '@ports';
-import { gameNotFound } from '@application/composable/game-session/access/game-not-found';
 import { enqueue } from '@application/composable/game-session/session/enqueue';
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
-import { loadAuthoritativeGame } from '@application/composable/game-session/session/load-authoritative-game';
+import { answerFailedRead } from '@application/composable/game-session/session/answer-failed-read';
+import { seatVisibility } from '@application/composable/game-session/access/seat-visibility';
 import { requireRegisteredSeat } from '@application/composable/game-session/access/require-registered-seat';
-import { sendGameSnapshotToConnection } from '@application/composable/game-session/fanout/send-game-snapshot-to-connection';
 
 /**
  * Resend the current seat-visible snapshot to an already registered socket.
@@ -32,19 +31,23 @@ const sendGameSnapshot = async (
     store,
     connection.gameId,
     async (): Promise<DataErrorSignature<void>> => {
-      const authoritative = await loadAuthoritativeGame(
-        store,
+      // The snapshot is projected to the seat's view, so the opponent's hand
+      // stays hidden even on a resync. Rules reads and projects it.
+      const snapshot = await store.runner.requestGameStateSnapshot(
         connection.gameId,
         access.data.gameMode,
+        seatVisibility(connection.side),
       );
-      if (authoritative === undefined) {
-        const missing = gameNotFound();
-        return missing;
+      if (!snapshot.result) {
+        const failed = await answerFailedRead(
+          store,
+          connection.gameId,
+          access.data.gameMode,
+          snapshot,
+        );
+        return failed;
       }
-
-      // The snapshot is projected to the seat's view, so the opponent's hand
-      // stays hidden even on a resync.
-      sendGameSnapshotToConnection(connection, authoritative);
+      connection.send({ payload: snapshot.data, type: 'gameSnapshot' });
       return { data: undefined, success: true };
     },
   );
