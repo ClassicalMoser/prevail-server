@@ -37,6 +37,7 @@ const implementInGameSeatWs = <
   TOutboundPlayerChoice,
   TGameEffect,
   TGameSnapshot,
+  TEventLog,
   TChoiceRejected,
   THandle = unknown,
 >(
@@ -47,6 +48,7 @@ const implementInGameSeatWs = <
     TOutboundPlayerChoice,
     TGameEffect,
     TGameSnapshot,
+    TEventLog,
     TChoiceRejected
   >,
   logger: LoggerPort,

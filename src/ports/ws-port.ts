@@ -132,6 +132,7 @@ type AnyInGameSeatContract = InGameSeatContract<
   unknown,
   unknown,
   unknown,
+  unknown,
   unknown
 >;
 

@@ -36,6 +36,7 @@ const implementInGameBotVsBotWs = <
   TPlayerChoice,
   TGameEffect,
   TGameSnapshot,
+  TEventLog,
   TStepRejected,
   THandle = unknown,
 >(
@@ -44,6 +45,7 @@ const implementInGameBotVsBotWs = <
     TPlayerChoice,
     TGameEffect,
     TGameSnapshot,
+    TEventLog,
     TStepRejected
   >,
   logger: LoggerPort,
