@@ -16,11 +16,14 @@ describe('registerWatchConnection function', () => {
       const registered = await registerWatchConnection(store, connection);
 
       expect(registered).toStrictEqual({ data: undefined, success: true });
+      // Then the game's events so far, none yet before a step, so a reload
+      // restores the log beside the board.
       expect(sent).toMatchObject([
         {
           payload: { visibility: 'authoritative' },
           type: 'gameSnapshot',
         },
+        { payload: [], type: 'eventLog' },
       ]);
     },
   );

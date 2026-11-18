@@ -54,8 +54,10 @@ describe('sendGameSnapshot function', () => {
       // The client asks again; it receives the current state once more, as its own side sees it.
       const sent = await sendGameSnapshot(store, connection);
       expect(sent).toStrictEqual({ data: undefined, success: true });
+      // The snapshot, then the event log that goes with it.
       expect(messages).toStrictEqual([
         expect.objectContaining({ type: 'gameSnapshot' }),
+        expect.objectContaining({ type: 'eventLog' }),
       ]);
       expect(
         whiteInGameWsContract.validators.outbound.gameSnapshot.parse(

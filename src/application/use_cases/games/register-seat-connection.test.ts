@@ -1,8 +1,12 @@
-import { whiteInGameWsContract } from '@classicalmoser/prevail-contracts';
+import {
+  blackInGameWsContract,
+  whiteInGameWsContract,
+} from '@classicalmoser/prevail-contracts';
 import {
   gameSchema,
   getLegalPlayerChoiceOptions,
   PLAYER_CHOICE_EVENT_TYPE,
+  projectEventForVisibility,
 } from '@classicalmoser/prevail-rules/domain';
 import type { GameSessionOutbound } from '@ports';
 import assert from 'node:assert/strict';
@@ -96,9 +100,12 @@ describe('registerSeatConnection function', () => {
       });
 
       expect(registered.success).toBe(true);
+      // TODO(wrong): connecting now sends two messages: the snapshot first,
+      // then the seat's event log, which restores the log after a reload.
       // Connecting sends exactly one message, the seat's own snapshot, before anything else.
       expect(messages).toStrictEqual([
         expect.objectContaining({ type: 'gameSnapshot' }),
+        expect.objectContaining({ type: 'eventLog' }),
       ]);
 
       // Client parses the JSON wire form with the seat contract schema.
@@ -115,6 +122,55 @@ describe('registerSeatConnection function', () => {
         parsed.cardState.white.inHand.length,
         parsed.cardState.black.inHand.length,
       ]).toStrictEqual([8, 8, 8]);
+    },
+  );
+
+  it(
+    "follows the snapshot with the game's events, projected for the seat",
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // The human plays black, so the bot (white) sets up first and the game
+      // already has events when the human's socket connects.
+      const { store, enginePorts } = liveGameStore({
+        [blackArmyId]: miniArmy(blackArmyId),
+        [whiteArmyId]: miniArmy(whiteArmyId),
+      });
+      const created = await createVsBotGame(store, 'auth0|human-sub', {
+        blackArmyId,
+        gameMode: 'mini',
+        humanSide: 'black',
+        whiteArmyId,
+      });
+      assert.ok(created.success);
+
+      const messages: GameSessionOutbound[] = [];
+      await registerSeatConnection(store, {
+        gameId: created.data,
+        send: (message) => {
+          messages.push(message);
+        },
+        side: 'black',
+        subject: 'auth0|human-sub',
+      });
+
+      // The stored game is the record the log must match, as black may see it.
+      const game = await enginePorts.gameStorage.getGame(created.data, 'mini');
+      assert.ok(game?.result === true);
+      const { events } = gameSchema.parse(game.data);
+      expect(events.length).toBeGreaterThan(0);
+      const expected = events.map((event) =>
+        projectEventForVisibility(event, 'black'),
+      );
+      // The log comes second, right after the snapshot it belongs with, and
+      // the client parses it with the seat contract's schema.
+      expect(messages[1]?.type).toBe('eventLog');
+      expect(
+        blackInGameWsContract.validators.outbound.eventLog.parse(
+          structuredClone(messages[1]?.payload),
+        ),
+      ).toStrictEqual(expected);
     },
   );
 
