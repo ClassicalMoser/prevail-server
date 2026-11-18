@@ -35,12 +35,7 @@ const sendWatchSnapshot = async (
         'authoritative',
       );
       if (!snapshot.result) {
-        const failed = await answerFailedRead(
-          store,
-          connection.gameId,
-          access.data.gameMode,
-          snapshot,
-        );
+        const failed = answerFailedRead(connection.gameId, snapshot);
         return failed;
       }
       connection.send({ payload: snapshot.data, type: 'gameSnapshot' });

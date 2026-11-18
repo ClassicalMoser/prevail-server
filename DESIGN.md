@@ -112,6 +112,8 @@ Events reach sockets through the engine's own storage writes. The in-memory engi
 
 Rules keeps a game's events on the game itself: one write, `recordEvent`, stores each event with the state it led to. There is no per-round stream or round snapshot to store, and the server sends none, so only `onEventAppended` remains.
 
+<!-- TODO(wrong): the runner names a failure's cause now (prevail-rules b0d344a4); `answerFailedRead` maps `gameNotFound` to 404 and throws for every other cause, without asking storage again. -->
+
 Reads go through the rules runner too. A socket's snapshot is `requestGameStateSnapshot` and its record is `requestGameRecord`, each named with the socket's view: `seatVisibility` for a seat, `'authoritative'` for a watcher. The server neither loads nor projects these itself. The runner gives one failure for a game that is gone and a game it could not read, so `answerFailedRead` asks storage which it was: gone is 404, anything else is a fault and throws. The replay route still loads the whole game itself, armies included, because no runner read returns one.
 
 ### The bot

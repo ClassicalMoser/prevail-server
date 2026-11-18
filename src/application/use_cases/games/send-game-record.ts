@@ -41,12 +41,7 @@ const sendGameRecord = async (
         seatVisibility(connection.side),
       );
       if (!record.result) {
-        const failed = await answerFailedRead(
-          store,
-          connection.gameId,
-          access.data.gameMode,
-          record,
-        );
+        const failed = answerFailedRead(connection.gameId, record);
         return failed;
       }
       connection.send({ payload: record.data, type: 'gameRecord' });

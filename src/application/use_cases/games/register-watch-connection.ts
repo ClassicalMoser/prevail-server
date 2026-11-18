@@ -54,12 +54,7 @@ const registerWatchConnection = async (
         'authoritative',
       );
       if (!record.result) {
-        const failed = await answerFailedRead(
-          store,
-          connection.gameId,
-          access.data.gameMode,
-          record,
-        );
+        const failed = answerFailedRead(connection.gameId, record);
         return failed;
       }
       // Join and snapshot inside the queue so no event lands between them.

@@ -59,12 +59,7 @@ const registerSeatConnection = async (
         seatVisibility(connection.side),
       );
       if (!afterBots.result) {
-        const failed = await answerFailedRead(
-          store,
-          connection.gameId,
-          meta.gameMode,
-          afterBots,
-        );
+        const failed = answerFailedRead(connection.gameId, afterBots);
         return failed;
       }
       // Join the fan-out set before sending, inside the queue, so no event
