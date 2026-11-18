@@ -15,9 +15,9 @@ type InMemoryEnginePorts = EnginePorts & ForgetsGames;
  *
  * `forgetGame` drops a game from the game, stream and snapshot storage at
  * once, so an evicted session leaves nothing of its game behind.
- * TODO(wrong): the stream and snapshot storages are gone. The game storage
- * records each event on its game and fires both hooks, the round snapshot as
- * `onNewRound` when an event moves the round on.
+ * TODO(wrong): the stream and snapshot storages are gone, and so is the
+ * round snapshot. The game storage records each event on its game and fires
+ * `onEventAppended`; there is no round snapshot hook.
  *
  * @param hooks - Callbacks fired on event append and round snapshot save.
  * @returns The engine ports, and `forgetGame`.

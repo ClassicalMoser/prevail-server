@@ -163,7 +163,9 @@ const createAppUseCases = (
   // The session does not exist until its use cases are built, so the session is
   // bound to the ports after. A round snapshot that fails to send is logged
   // through the same logger as every other layer.
-  const { enginePorts, bindSession } = createFanoutEnginePorts(logger);
+  // TODO(wrong): no round snapshot is sent any more, so the ports take no
+  // logger; each socket's events alone keep it exact.
+  const { enginePorts, bindSession } = createFanoutEnginePorts();
 
   const gameSessionUseCases = createGameSessionUseCases({
     enginePorts,

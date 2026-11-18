@@ -6,10 +6,12 @@ Driving adapter for live in-game seats. Routes are **not** invented here — the
 
 Event-stream + round reconcile (server authoritative):
 
+There is no round reconcile now: the projected events alone replay to exactly the seat's state, so a snapshot is sent only on connect and on request.
+
 | When            | Server sends                                 | Client does                                |
 | --------------- | -------------------------------------------- | ------------------------------------------ |
 | Mid-round       | Seat-projected `playerChoice` / `gameEffect` | `applyEvent` fold locally                  |
-| Connect / round | Seat-projected `gameSnapshot`                | Replace local state                        |
+| Connect         | Seat-projected `gameSnapshot`                | Replace local state                        |
 | Client resync   | `requestGameSnapshot` → `gameSnapshot`       | Replace local state                        |
 | Connect, resync | `eventLog`, right after the `gameSnapshot`   | Replace its event history                  |
 | Bad submit      | `choiceRejected` (submitter only)            | Keep prior state                           |

@@ -1,14 +1,9 @@
 import type { GameSessionRuntime } from '@application';
 import { createInMemoryEnginePorts } from '@infrastructure';
 import type { InMemoryEnginePorts } from '@infrastructure';
-import type { LoggerPort } from '@ports';
-import { describeThrown, runDetached } from '@utils';
 
 /** The part of the session the engine's write hooks call. */
-type SessionFanout = Pick<
-  GameSessionRuntime,
-  'fanoutEvent' | 'fanoutRoundSnapshot'
->;
+type SessionFanout = Pick<GameSessionRuntime, 'fanoutEvent'>;
 
 /**
  * Build the in-memory engine ports, wired so every write reaches the sockets.
@@ -22,13 +17,12 @@ type SessionFanout = Pick<
  *
  * A round snapshot is sent off the write path, where nothing awaits it, so a
  * snapshot that fails to reach the sockets is logged here or nowhere.
+ * TODO(wrong): no round snapshot is sent now, since each socket's events
+ * replay to exactly its state; only events go out, and nothing is logged here.
  *
- * @param logger - Where a round snapshot that could not be sent is reported.
  * @returns The engine ports, and the call that connects them to the session.
  */
-const createFanoutEnginePorts = (
-  logger: LoggerPort,
-): {
+const createFanoutEnginePorts = (): {
   enginePorts: InMemoryEnginePorts;
   bindSession: (session: SessionFanout) => void;
 } => {
@@ -38,29 +32,6 @@ const createFanoutEnginePorts = (
     // An applied event goes to every connected socket right away.
     onEventAppended: (gameId, _round, event) => {
       slot.session?.fanoutEvent(gameId, event);
-    },
-    // A new round's snapshot is sent off the write path, so a slow socket
-    // never holds up the engine.
-    onNewRound: (gameId, round, state) => {
-      const session = slot.session;
-      if (session === undefined) {
-        return;
-      }
-      // TODO(wrong): runDetached swallows a failed send with no log line, so a
-      // dropped snapshot is invisible. The author decides where it is logged.
-      // Resolved: the failure is caught inside the detached task and logged
-      // through the logger composition passes in, naming the game and round. A
-      // player who missed it still heals on the next round's snapshot, or by
-      // asking for one with requestGameSnapshot.
-      runDetached(async () => {
-        try {
-          await session.fanoutRoundSnapshot(gameId, round, state);
-        } catch (error) {
-          logger.error(
-            `fanoutRoundSnapshot: the round ${round} snapshot of game ${gameId} did not reach its sockets: ${describeThrown(error)}`,
-          );
-        }
-      });
     },
   });
 

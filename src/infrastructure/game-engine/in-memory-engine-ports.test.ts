@@ -81,45 +81,6 @@ describe('in-memory engine ports', () => {
   );
 
   it(
-    'notifies onNewRound only when an event moves the round on',
-    { timeout: 5000 },
-    async () => {
-      expect.hasAssertions();
-
-      // The hook records which round numbers began.
-      const begun: number[] = [];
-      const ports = createInMemoryEnginePorts({
-        onNewRound: (_gameId, roundNumber) => {
-          begun.push(roundNumber);
-        },
-      });
-      const game = sampleGame();
-      await ports.gameStorage.saveNewGame(game);
-      const event: Event = {
-        choiceType: 'chooseWhetherToRetreat',
-        choosesToRetreat: false,
-        eventType: 'playerChoice',
-        player: 'white',
-      };
-      // Only the round number matters here: the first event stays in round 0,
-      // the second leaves the game in round 1.
-      const roundOne = {
-        ...game.gameState,
-        currentRoundState: {
-          ...game.gameState.currentRoundState,
-          roundNumber: 1,
-        },
-      };
-
-      await ports.gameStorage.recordEvent(game.id, event, game.gameState);
-      await ports.gameStorage.recordEvent(game.id, event, roundOne);
-
-      // Round 1 began once, on the event that moved the game into it.
-      expect(begun).toStrictEqual([1]);
-    },
-  );
-
-  it(
     'keeps each recorded event on its game, in order',
     { timeout: 5000 },
     async () => {

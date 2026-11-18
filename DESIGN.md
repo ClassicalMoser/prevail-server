@@ -76,13 +76,15 @@ A socket receives the game as a stream of events, never as a board resent on eve
 
 | When                           | Server sends                         | Client does               |
 | ------------------------------ | ------------------------------------ | ------------------------- |
-| Connect, a new round, resync   | `gameSnapshot`                       | Replace its state         |
+| Connect, resync                | `gameSnapshot`                       | Replace its state         |
 | Connect, resync                | `eventLog`, after the `gameSnapshot` | Replace its event history |
 | A choice or effect is applied  | `playerChoice` or `gameEffect`       | Fold it with `applyEvent` |
 | A seat's choice is refused     | `choiceRejected`, to that seat only  | Keep its state            |
 | A watcher's step plays nothing | `stepRejected`, to that watcher only | Keep its state            |
 
 The client folds events the same way the rules specs do, and a round snapshot reconciles any drift. `requestGameSnapshot` asks for one at any time.
+
+There is no round snapshot now. Rules guarantees that folding a view's projected events onto that view's state lands exactly on the server's state for that view, every view included (checked by replaying bot games, since prevail-rules 192a0605). A socket needs one snapshot, on connect, because a seat cannot build the opening state itself: that would take the opponent's hidden army. After that, events alone keep it exact. `requestGameSnapshot` stays for a client that wants to start over.
 
 What a seat may not see is hidden by rules: every event and snapshot sent to a seat is projected for that side (`projectEventForVisibility`, `projectGameForVisibility`), so the opponent's chosen card reads `'hidden'`. That projection is the only place hidden information is removed. A watcher is sent the authoritative game, because both its seats are bots and there is no hand to hide.
 
@@ -100,7 +102,7 @@ Every change to a game runs through that game's queue (`enqueue`): a seat's choi
 
 Events reach sockets through the engine's own storage writes. The in-memory engine ports take two hooks, `onEventAppended` and `onRoundSnapshotSaved`, and composition points them at `fanoutEvent` and `fanoutRoundSnapshot`. There is no second event bus. The engine ports must exist before the session use cases that need them, so composition hands the hooks a late-bound reference to the session, which is set before any request runs.
 
-Rules keeps a game's events on the game itself: one write, `recordEvent`, stores each event with the state it led to. There is no per-round stream or round snapshot to store. So the second hook is now `onNewRound`, not `onRoundSnapshotSaved`. The in-memory game storage fires it when a recorded event moves the round number on, which is when rules used to save a round snapshot. The messages a socket receives are unchanged.
+Rules keeps a game's events on the game itself: one write, `recordEvent`, stores each event with the state it led to. There is no per-round stream or round snapshot to store, and the server sends none, so only `onEventAppended` remains.
 
 ### The bot
 

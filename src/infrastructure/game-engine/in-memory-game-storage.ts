@@ -13,8 +13,9 @@ import { fail, ok, okVoid } from './port-response';
  * `forgetGame` drops a game when its session is evicted.
  *
  * Each recorded event joins the game's stream and moves its state on, and is
- * then handed to the fan-out hooks: every event to `onEventAppended`, and one
- * that changed the round number also to `onNewRound`.
+ * then handed to the fan-out hook, `onEventAppended`. A new round needs
+ * nothing more: each view's events replay to exactly its state, so no
+ * snapshot is sent to correct the sockets.
  *
  * @param hooks - Callbacks fired after an event is recorded (for WS fanout).
  * @returns A GameStorage implementation backed by a Map.
@@ -74,15 +75,9 @@ const createInMemoryGameStorage = (
       // An event belongs to the round it was applied in; the state it led to
       // may already be the next round's.
       const appliedInRound = existing.gameState.currentRoundState.roundNumber;
-      const nextRound = gameState.currentRoundState.roundNumber;
       // Fan out only after the game is stored, so a socket that resyncs on
       // hearing the event reads the game that includes it.
       hooks.onEventAppended?.(gameId, appliedInRound, event);
-      // Setup ending, or a round's cleanup, moves the round number on. That
-      // event's state is the new round's opening, which sockets reconcile to.
-      if (nextRound !== appliedInRound) {
-        hooks.onNewRound?.(gameId, nextRound, gameState);
-      }
       const response = okVoid();
       return response;
     },

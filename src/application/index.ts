@@ -4,7 +4,7 @@ export {
   createGameSessionUseCases,
   createUseCasesRoot,
 } from './use_cases';
-export { fanoutEvent, fanoutRoundSnapshot } from './composable';
+export { fanoutEvent } from './composable';
 export type {
   GameSessionRuntime,
   GameSessionUseCasesDeps,

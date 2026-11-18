@@ -1,6 +1,6 @@
 import { createGameRunner } from '@classicalmoser/prevail-rules/application';
 import type { EnginePorts } from '@classicalmoser/prevail-rules/application';
-import type { Event, GameState } from '@classicalmoser/prevail-rules/domain';
+import type { Event } from '@classicalmoser/prevail-rules/domain';
 import type {
   GameSessionUseCasesPort,
   LoggerPort,
@@ -11,7 +11,6 @@ import { createVsBotGame } from './create-vs-bot-game';
 import { DEFAULT_BOT_TURN_GAP_MS } from '@application/composable/game-session/bot/default-bot-turn-gap';
 import { evictIdleSessions } from '@application/composable/game-session/session/evict-idle-sessions';
 import { fanoutEvent } from '@application/composable/game-session/fanout/fanout-event';
-import { fanoutRoundSnapshot } from '@application/composable/game-session/fanout/fanout-round-snapshot';
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
 import { getSeatSubject } from './get-seat-subject';
 import { registerSeatConnection } from './register-seat-connection';
@@ -44,12 +43,6 @@ interface GameSessionUseCasesDeps {
 interface GameSessionRuntime extends GameSessionUseCasesPort {
   /** Called by the engine's event-append hook so each applied event reaches the sockets. */
   fanoutEvent: (gameId: string, event: Event) => void;
-  /** Called by the engine's round-snapshot hook so clients can reconcile drift. */
-  fanoutRoundSnapshot: (
-    gameId: string,
-    roundNumber: number,
-    gameState: GameState,
-  ) => Promise<void>;
   /** Called by composition's timer, so games idle with no socket leave memory. */
   evictIdleSessions: () => void;
 }
@@ -92,8 +85,6 @@ const createGameSessionUseCases = (
       evictIdleSessions(store);
     },
     fanoutEvent: (gameId, event) => fanoutEvent(store, gameId, event),
-    fanoutRoundSnapshot: (gameId, roundNumber, gameState) =>
-      fanoutRoundSnapshot({ gameId, gameState, roundNumber, store }),
     getSeatSubject: (gameId, side) => getSeatSubject(store, gameId, side),
     registerSeatConnection: (connection) =>
       registerSeatConnection(store, connection),

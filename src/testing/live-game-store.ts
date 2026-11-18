@@ -1,7 +1,7 @@
 import { createGameRunner } from '@classicalmoser/prevail-rules/application';
 import type { Army } from '@classicalmoser/prevail-rules/domain';
 import type { EnginePorts } from '@classicalmoser/prevail-rules/application';
-import { fanoutEvent, fanoutRoundSnapshot } from '@application';
+import { fanoutEvent } from '@application';
 import type { GameSessionStore } from '@application';
 import { createInMemoryEnginePorts } from '@infrastructure';
 import { ownedArmyStorage } from './game-session-armies';
@@ -29,16 +29,6 @@ const liveGameStore = (
     onEventAppended: (gameId, _round, event) => {
       if (slot.store !== undefined) {
         fanoutEvent(slot.store, gameId, event);
-      }
-    },
-    onNewRound: (gameId, roundNumber, gameState) => {
-      if (slot.store !== undefined) {
-        fanoutRoundSnapshot({
-          gameId,
-          gameState,
-          roundNumber,
-          store: slot.store,
-        });
       }
     },
   });

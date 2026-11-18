@@ -23,7 +23,6 @@ describe('createGameSessionUseCases function', () => {
 
       expect(runtime.createVsBotGame).toBeTypeOf('function');
       expect(runtime.fanoutEvent).toBeTypeOf('function');
-      expect(runtime.fanoutRoundSnapshot).toBeTypeOf('function');
       expect(runtime.registerSeatConnection).toBeTypeOf('function');
     },
   );
