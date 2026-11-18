@@ -45,8 +45,6 @@ describe('sendGameSnapshotToConnection function', () => {
         payload: expect.objectContaining({ visibility: 'whiteSeen' }),
         type: 'gameSnapshot',
       }),
-      // Then its event log; nothing has been played yet.
-      { payload: [], type: 'eventLog' },
     ]);
   });
 
@@ -67,8 +65,7 @@ describe('sendGameSnapshotToConnection function', () => {
 
     sendGameSnapshotToConnection(connection, authoritative);
 
-    // The snapshot, then its event log.
-    expect(messages).toHaveLength(2);
+    expect(messages).toHaveLength(1);
     expect(messages[0]).toMatchObject({
       payload: { visibility: 'blackSeen' },
       type: 'gameSnapshot',

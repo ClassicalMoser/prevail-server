@@ -73,4 +73,48 @@ describe('createGameRoutes function', () => {
       });
     },
   );
+
+  it(
+    "answers a replay with the use case's refusal for the subject and game",
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // A double that refuses, echoing what it was asked for.
+      const asked: [string, string][] = [];
+      const replayUseCases = {
+        getGameReplay: async (subject: string, gameId: string) => {
+          asked.push([subject, gameId]);
+          return {
+            message: 'The game is not over',
+            status: 409,
+            success: false as const,
+          };
+        },
+      } as unknown as GameSessionUseCasesPort; // partial double; this case only hits getGameReplay
+      const route = createGameRoutes(replayUseCases, logger).find(
+        (registered) => registered.path === '/games/id/:gameId/replay',
+      );
+      assert.ok(route !== undefined);
+
+      const result = await route.invoke({
+        auth: { subject: 'auth0|human' },
+        body: undefined,
+        headers: {},
+        params: { gameId: '550e8400-e29b-41d4-a716-446655440003' },
+        query: {},
+      } satisfies WireRouteRequest);
+
+      // The authenticated subject and the path's game id reach the use case,
+      // and its 409 is the answer.
+      expect(asked).toStrictEqual([
+        ['auth0|human', '550e8400-e29b-41d4-a716-446655440003'],
+      ]);
+      expect(result).toStrictEqual({
+        message: 'The game is not over',
+        status: 409,
+        success: false,
+      });
+    },
+  );
 });

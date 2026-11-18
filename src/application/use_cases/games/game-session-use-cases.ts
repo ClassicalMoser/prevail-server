@@ -10,6 +10,9 @@ import { createBotVsBotGame } from './create-bot-vs-bot-game';
 import { createVsBotGame } from './create-vs-bot-game';
 import { DEFAULT_BOT_TURN_GAP_MS } from '@application/composable/game-session/bot/default-bot-turn-gap';
 import { evictIdleSessions } from '@application/composable/game-session/session/evict-idle-sessions';
+import { getGameReplay } from './get-game-replay';
+import { sendGameRecord } from './send-game-record';
+import { sendWatchRecord } from './send-watch-record';
 import { fanoutEvent } from '@application/composable/game-session/fanout/fanout-event';
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
 import { getSeatSubject } from './get-seat-subject';
@@ -85,12 +88,15 @@ const createGameSessionUseCases = (
       evictIdleSessions(store);
     },
     fanoutEvent: (gameId, event) => fanoutEvent(store, gameId, event),
+    getGameReplay: (subject, gameId) => getGameReplay(store, subject, gameId),
     getSeatSubject: (gameId, side) => getSeatSubject(store, gameId, side),
     registerSeatConnection: (connection) =>
       registerSeatConnection(store, connection),
     registerWatchConnection: (connection) =>
       registerWatchConnection(store, connection),
+    sendGameRecord: (connection) => sendGameRecord(store, connection),
     sendGameSnapshot: (connection) => sendGameSnapshot(store, connection),
+    sendWatchRecord: (connection) => sendWatchRecord(store, connection),
     sendWatchSnapshot: (connection) => sendWatchSnapshot(store, connection),
     stepBotVsBotGame: (connection) => stepBotVsBotGame(store, connection),
     submitPlayerChoice: (input) => submitPlayerChoice(store, input),

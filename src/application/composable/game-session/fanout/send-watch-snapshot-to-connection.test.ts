@@ -20,40 +20,35 @@ const recorded: Event = {
 };
 
 describe('sendWatchSnapshotToConnection function', () => {
-  it(
-    'sends the authoritative state, then the whole event log',
-    { timeout: 5000 },
-    () => {
-      expect.hasAssertions();
+  it('sends the authoritative state alone', { timeout: 5000 }, () => {
+    expect.hasAssertions();
 
-      const messages: GameWatchOutbound[] = [];
-      const connection: GameWatchConnection = {
-        gameId: 'game-1',
-        send: (message): void => {
-          messages.push(message);
-        },
-        subject: 'creator',
-      };
-      // A game with one event recorded, standing in for the stored game.
-      const game: Game = {
-        blackArmy: placeholderArmy,
-        blackPlayer: 'black',
-        events: [recorded],
-        gameMode: 'mini',
-        gameState: createEmptyGameState('mini'),
-        id: '550e8400-e29b-41d4-a716-446655440010',
-        whiteArmy: placeholderArmy,
-        whitePlayer: 'white',
-      };
+    const messages: GameWatchOutbound[] = [];
+    const connection: GameWatchConnection = {
+      gameId: 'game-1',
+      send: (message): void => {
+        messages.push(message);
+      },
+      subject: 'creator',
+    };
+    // A game with one event recorded, standing in for the stored game.
+    const game: Game = {
+      blackArmy: placeholderArmy,
+      blackPlayer: 'black',
+      events: [recorded],
+      gameMode: 'mini',
+      gameState: createEmptyGameState('mini'),
+      id: '550e8400-e29b-41d4-a716-446655440010',
+      whiteArmy: placeholderArmy,
+      whitePlayer: 'white',
+    };
 
-      sendWatchSnapshotToConnection(connection, game);
+    sendWatchSnapshotToConnection(connection, game);
 
-      // Nothing is projected: a watcher sees the authoritative state and every
-      // event as recorded, the state first.
-      expect(messages).toStrictEqual([
-        { payload: game.gameState, type: 'gameSnapshot' },
-        { payload: [recorded], type: 'eventLog' },
-      ]);
-    },
-  );
+    // Nothing is projected: a watcher sees the authoritative state. The
+    // events are not sent; that is the game record's job.
+    expect(messages).toStrictEqual([
+      { payload: game.gameState, type: 'gameSnapshot' },
+    ]);
+  });
 });

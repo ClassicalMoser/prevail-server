@@ -89,6 +89,11 @@ interface InGameSeatWsHandler<
     context: WsSeatConnectionContext<TParams>,
     connectionHandle: THandle,
   ) => Promise<SeatMessageResult>;
+  /** Client asked for the whole game in its view, to rebuild board and log. */
+  onRequestGameRecord: (
+    context: WsSeatConnectionContext<TParams>,
+    connectionHandle: THandle,
+  ) => Promise<SeatMessageResult>;
   onClose: (
     context: WsSeatConnectionContext<TParams>,
     connectionHandle: THandle,
@@ -116,6 +121,11 @@ interface InGameBotVsBotWsHandler<
   ) => Promise<WatchMessageResult>;
   /** Watcher asked for the current authoritative game (resync). */
   onRequestGameSnapshot: (
+    context: WsWatchConnectionContext<TParams>,
+    connectionHandle: THandle,
+  ) => Promise<WatchMessageResult>;
+  /** Watcher asked for the whole game, to rebuild board and log. */
+  onRequestGameRecord: (
     context: WsWatchConnectionContext<TParams>,
     connectionHandle: THandle,
   ) => Promise<WatchMessageResult>;

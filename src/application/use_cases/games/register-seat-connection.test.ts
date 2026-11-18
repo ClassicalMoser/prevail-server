@@ -6,7 +6,7 @@ import {
   gameSchema,
   getLegalPlayerChoiceOptions,
   PLAYER_CHOICE_EVENT_TYPE,
-  projectEventForVisibility,
+  projectGameForVisibility,
 } from '@classicalmoser/prevail-rules/domain';
 import type { GameSessionOutbound } from '@ports';
 import assert from 'node:assert/strict';
@@ -100,19 +100,18 @@ describe('registerSeatConnection function', () => {
       });
 
       expect(registered.success).toBe(true);
-      // TODO(wrong): connecting now sends two messages: the snapshot first,
-      // then the seat's event log, which restores the log after a reload.
+      // TODO(wrong): the one message is now the seat's game record (opening
+      // state, events and current state, in its view), not a snapshot.
       // Connecting sends exactly one message, the seat's own snapshot, before anything else.
       expect(messages).toStrictEqual([
-        expect.objectContaining({ type: 'gameSnapshot' }),
-        expect.objectContaining({ type: 'eventLog' }),
+        expect.objectContaining({ type: 'gameRecord' }),
       ]);
 
-      // Client parses the JSON wire form with the seat contract schema.
-      const parsed =
-        whiteInGameWsContract.validators.outbound.gameSnapshot.parse(
-          structuredClone(messages[0]?.payload),
-        );
+      // Client parses the JSON wire form with the seat contract schema; the
+      // record's current state is the seat's view of the game.
+      const parsed = whiteInGameWsContract.validators.outbound.gameRecord.parse(
+        structuredClone(messages[0]?.payload),
+      ).gameState;
       expect(parsed).toMatchObject({
         cardState: { visibility: 'whiteSeen' },
         visibility: 'whiteSeen',
@@ -126,7 +125,7 @@ describe('registerSeatConnection function', () => {
   );
 
   it(
-    "follows the snapshot with the game's events, projected for the seat",
+    "opens with the game record in the seat's own view",
     { timeout: 5000 },
     async () => {
       expect.hasAssertions();
@@ -155,27 +154,26 @@ describe('registerSeatConnection function', () => {
         subject: 'auth0|human-sub',
       });
 
-      // The stored game is the record the log must match, as black may see it.
+      // The stored game is what the record must show, as black may see it:
+      // with the bot's setup in its events, so a reload keeps the log.
       const game = await enginePorts.gameStorage.getGame(created.data, 'mini');
       assert.ok(game?.result === true);
-      const { events } = gameSchema.parse(game.data);
-      expect(events.length).toBeGreaterThan(0);
-      const expected = events.map((event) =>
-        projectEventForVisibility(event, 'black'),
-      );
-      // The log comes second, right after the snapshot it belongs with, and
-      // the client parses it with the seat contract's schema.
-      expect(messages[1]?.type).toBe('eventLog');
+      const stored = gameSchema.parse(game.data);
+      expect(stored.events.length).toBeGreaterThan(0);
+      // The client parses it with the black seat contract's schema.
+      expect(messages.map((message) => message.type)).toStrictEqual([
+        'gameRecord',
+      ]);
       expect(
-        blackInGameWsContract.validators.outbound.eventLog.parse(
-          structuredClone(messages[1]?.payload),
+        blackInGameWsContract.validators.outbound.gameRecord.parse(
+          structuredClone(messages[0]?.payload),
         ),
-      ).toStrictEqual(expected);
+      ).toStrictEqual(projectGameForVisibility(stored, 'blackSeen'));
     },
   );
 
   it(
-    'serializes reconnect bot resume with in-flight submits and opens with gameSnapshot',
+    'serializes reconnect bot resume with in-flight submits and opens with gameRecord',
     { timeout: 15_000 },
     async () => {
       expect.hasAssertions();
@@ -256,7 +254,7 @@ describe('registerSeatConnection function', () => {
 
       expect(submitted).toStrictEqual({ data: undefined, success: true });
       expect(registered).toStrictEqual({ data: undefined, success: true });
-      expect(messages[0]).toMatchObject({ type: 'gameSnapshot' });
+      expect(messages[0]).toMatchObject({ type: 'gameRecord' });
     },
   );
 

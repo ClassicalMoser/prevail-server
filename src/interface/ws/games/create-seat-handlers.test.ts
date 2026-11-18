@@ -186,6 +186,43 @@ describe('createSeatHandlers function', () => {
     },
   );
 
+  it(
+    'turns a refused record request into its choiceRejected payload',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      const useCases: Pick<GameSessionUseCasesPort, 'sendGameRecord'> = {
+        // The use case refuses the record because this seat is not registered.
+        sendGameRecord: async () => ({
+          message: 'Seat connection is not registered',
+          status: 400,
+          success: false,
+        }),
+      };
+      const handlers = createSeatHandlers(
+        'white',
+        useCases as GameSessionUseCasesPort,
+      ); // only the record is called here
+      const { connection } = seatConnection({
+        gameId: 'game-1',
+        side: 'white',
+        subject: 'auth0|human',
+      });
+
+      await expect(
+        handlers.onRequestGameRecord(context, connection),
+      ).resolves.toStrictEqual({
+        // The same choiceRejected shape as a refused resync.
+        choiceRejected: {
+          errorReason: 'Seat connection is not registered',
+          result: false,
+        },
+        ok: false,
+      });
+    },
+  );
+
   it('unregisters the seat when the socket closes', { timeout: 5000 }, () => {
     expect.hasAssertions();
 

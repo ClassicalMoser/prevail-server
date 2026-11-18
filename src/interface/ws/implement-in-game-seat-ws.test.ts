@@ -14,6 +14,7 @@ type SeatHandlers = InGameSeatWsHandler<{ gameId: string }, unknown>;
 
 // Handlers that all succeed; a case overrides only the one it checks.
 const stubHandlers = (overrides?: {
+  onRequestGameRecord?: SeatHandlers['onRequestGameRecord'];
   onRequestGameSnapshot?: SeatHandlers['onRequestGameSnapshot'];
   onPlayerChoice?: SeatHandlers['onPlayerChoice'];
 }): SeatHandlers => ({
@@ -26,6 +27,9 @@ const stubHandlers = (overrides?: {
   }> => ({ connectionHandle: { id: 'conn' }, ok: true }),
   onPlayerChoice:
     overrides?.onPlayerChoice ??
+    (async (): Promise<{ ok: true }> => ({ ok: true })),
+  onRequestGameRecord:
+    overrides?.onRequestGameRecord ??
     (async (): Promise<{ ok: true }> => ({ ok: true })),
   onRequestGameSnapshot:
     overrides?.onRequestGameSnapshot ??
@@ -181,6 +185,65 @@ describe('in-game seat WS implement helper', () => {
 
       // The request reached the seat's snapshot handler.
       expect(snapshotCalls).toBe(1);
+    },
+  );
+
+  it(
+    'routes requestGameRecord to the seat handler',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // The record handler counts its calls.
+      let recordCalls = 0;
+      const route = implementInGameSeatWs(
+        whiteInGameWsContract,
+        logger,
+        stubHandlers({
+          onRequestGameRecord: async (): Promise<{ ok: true }> => {
+            recordCalls += 1;
+            return { ok: true };
+          },
+        }),
+      );
+
+      const handlers: { current: ((raw: string) => void) | undefined } = {
+        current: undefined,
+      };
+
+      await route.onConnection(
+        {
+          auth: { subject: 'sub' },
+          headers: {},
+          params: { gameId: validGameId },
+        },
+        {
+          close: (): void => {
+            /* Unused */
+          },
+          onClose: (): void => {
+            /* Unused */
+          },
+          onMessage: (handler): void => {
+            handlers.current = handler;
+          },
+          send: (): void => {
+            /* Unused */
+          },
+        },
+      );
+
+      assert.ok(handlers.current !== undefined);
+      handlers.current(
+        // A seat asks for the whole game in its view, as after a reload.
+        JSON.stringify({ payload: {}, type: 'requestGameRecord' }),
+      );
+
+      // The handler runs after the message is read, so the test waits briefly.
+      await delay(10);
+
+      // The request reached the seat's record handler.
+      expect(recordCalls).toBe(1);
     },
   );
 });

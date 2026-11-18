@@ -4,6 +4,7 @@ import type {
 } from '@classicalmoser/prevail-contracts';
 import type {
   FailValidationResult,
+  Game,
   PlayerChoiceEvent,
   PlayerSide,
 } from '@classicalmoser/prevail-rules/domain';
@@ -14,8 +15,10 @@ type GameSessionOutbound =
   | { type: 'playerChoice'; payload: unknown }
   | { type: 'gameEffect'; payload: unknown }
   | { type: 'gameSnapshot'; payload: unknown }
-  // Every event so far, oldest first, projected for the seat; sent right
-  // after a snapshot on connect and on resync, so a reload keeps the log.
+  // The whole game in the seat's view (opening state, every event, current
+  // state, no armies); sent on connect and on requestGameRecord, so a reload
+  // keeps the board and the log.
+  | { type: 'gameRecord'; payload: unknown }
   | { type: 'eventLog'; payload: readonly unknown[] }
   | { type: 'choiceRejected'; payload: FailValidationResult };
 
@@ -37,8 +40,9 @@ type GameWatchOutbound =
   | { type: 'playerChoice'; payload: unknown }
   | { type: 'gameEffect'; payload: unknown }
   | { type: 'gameSnapshot'; payload: unknown }
-  // Every event so far, oldest first, unprojected; sent right after a
-  // snapshot on connect and on resync, so a reload keeps the log.
+  // The whole game, authoritative; sent on connect and on requestGameRecord,
+  // so a reload keeps the board and the log.
+  | { type: 'gameRecord'; payload: unknown }
   | { type: 'eventLog'; payload: readonly unknown[] }
   | { type: 'stepRejected'; payload: FailValidationResult };
 
@@ -83,6 +87,10 @@ interface GameSessionUseCasesPort {
   sendWatchSnapshot: (
     connection: GameWatchConnection,
   ) => Promise<DataErrorSignature<void>>;
+  /** Sends a registered watcher the whole game, authoritative, as `gameRecord`. */
+  sendWatchRecord: (
+    connection: GameWatchConnection,
+  ) => Promise<DataErrorSignature<void>>;
   /** Removes a watcher from fanout. */
   unregisterWatchConnection: (connection: GameWatchConnection) => void;
   /** Submits a player choice for an in-memory game. */
@@ -107,6 +115,18 @@ interface GameSessionUseCasesPort {
   sendGameSnapshot: (
     connection: GameSeatConnection,
   ) => Promise<DataErrorSignature<void>>;
+  /** Sends a registered seat the whole game in its view, as `gameRecord`. */
+  sendGameRecord: (
+    connection: GameSeatConnection,
+  ) => Promise<DataErrorSignature<void>>;
+  /**
+   * Serves a finished game whole, for replay, to the subject who played it:
+   * the human of a vs-bot game, or the creator of a bot-vs-bot game.
+   */
+  getGameReplay: (
+    subject: string,
+    gameId: string,
+  ) => Promise<DataErrorSignature<Game>>;
   /** Removes a seat connection from fanout. */
   unregisterSeatConnection: (connection: GameSeatConnection) => void;
   /** Resolves which subject owns a seat for a game. */

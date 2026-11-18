@@ -24,6 +24,7 @@ const idleArmyStorage = (): OwnedArmyStorage => ({
 const idleRunner = (): GameRunner => ({
   advanceUntilPlayerChoice: vi.fn(),
   handlePlayerChoiceSubmission: vi.fn(),
+  requestGameRecord: vi.fn(),
   requestGameStateSnapshot: vi.fn(),
   startNewGame: vi.fn(),
 });

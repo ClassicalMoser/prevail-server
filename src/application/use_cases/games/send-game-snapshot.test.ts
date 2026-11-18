@@ -45,6 +45,8 @@ describe('sendGameSnapshot function', () => {
         side: 'white' as const,
         subject: 'auth0|human-sub',
       };
+      // TODO(wrong): the opening message is the game record now, not a
+      // snapshot; it is still cleared below before the resync is counted.
       // The human connects and gets an opening snapshot.
       const registered = await registerSeatConnection(store, connection);
       expect(registered.success).toBe(true);
@@ -54,10 +56,9 @@ describe('sendGameSnapshot function', () => {
       // The client asks again; it receives the current state once more, as its own side sees it.
       const sent = await sendGameSnapshot(store, connection);
       expect(sent).toStrictEqual({ data: undefined, success: true });
-      // The snapshot, then the event log that goes with it.
+      // Only the snapshot: the cheap catch-up, with no record or events.
       expect(messages).toStrictEqual([
         expect.objectContaining({ type: 'gameSnapshot' }),
-        expect.objectContaining({ type: 'eventLog' }),
       ]);
       expect(
         whiteInGameWsContract.validators.outbound.gameSnapshot.parse(
@@ -108,11 +109,8 @@ describe('sendGameSnapshot function', () => {
       gate.dispatchEvent(new Event('open'));
       await held;
       await resync;
-      // The snapshot and its event log, once each.
-      expect(sent).toMatchObject([
-        { type: 'gameSnapshot' },
-        { type: 'eventLog' },
-      ]);
+      // The snapshot, once.
+      expect(sent).toMatchObject([{ type: 'gameSnapshot' }]);
     },
   );
 });

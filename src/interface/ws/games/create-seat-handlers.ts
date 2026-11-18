@@ -107,6 +107,9 @@ const createSeatHandlers = (
     const answered = toSeatMessageResult(result);
     return answered;
   },
+  onRequestGameRecord: async (): Promise<SeatMessageResult> => {
+    throw new Error('onRequestGameRecord: not implemented');
+  },
   onClose: (
     _context: WsSeatConnectionContext<GameWsParams>,
     handle: GameSeatConnection,

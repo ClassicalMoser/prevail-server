@@ -12,6 +12,40 @@ const context = {
 
 describe('createWatchHandlers function', () => {
   it(
+    'turns a refused record request into its stepRejected payload',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      const useCases: Pick<GameSessionUseCasesPort, 'sendWatchRecord'> = {
+        // The use case refuses the record: this watcher is not registered.
+        sendWatchRecord: async () => ({
+          message: 'Watcher connection is not registered',
+          status: 400,
+          success: false,
+        }),
+      };
+      const handlers = createWatchHandlers(
+        useCases as GameSessionUseCasesPort, // only the record use case is called here
+      );
+
+      const answered = await handlers.onRequestGameRecord(
+        context,
+        watcher('game-1').connection,
+      );
+
+      // A refused record request uses the step's refusal shape.
+      expect(answered).toStrictEqual({
+        ok: false,
+        stepRejected: {
+          errorReason: 'Watcher connection is not registered',
+          result: false,
+        },
+      });
+    },
+  );
+
+  it(
     'turns a refused step into its stepRejected payload',
     { timeout: 5000 },
     async () => {

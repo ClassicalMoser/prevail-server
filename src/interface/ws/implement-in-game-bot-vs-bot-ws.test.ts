@@ -14,6 +14,7 @@ type WatchHandlers = InGameBotVsBotWsHandler<{ gameId: string }, unknown>;
 
 // Handlers that all succeed; a case overrides only the one it checks.
 const stubHandlers = (overrides?: {
+  onRequestGameRecord?: WatchHandlers['onRequestGameRecord'];
   onStep?: WatchHandlers['onStep'];
 }): WatchHandlers => ({
   onClose: (): void => {
@@ -23,6 +24,9 @@ const stubHandlers = (overrides?: {
     connectionHandle: { id: string };
     ok: true;
   }> => ({ connectionHandle: { id: 'conn' }, ok: true }),
+  onRequestGameRecord:
+    overrides?.onRequestGameRecord ??
+    (async (): Promise<{ ok: true }> => ({ ok: true })),
   onRequestGameSnapshot: async (): Promise<{ ok: true }> => ({ ok: true }),
   onStep:
     overrides?.onStep ?? (async (): Promise<{ ok: true }> => ({ ok: true })),
@@ -75,6 +79,31 @@ const openSocket = async (
 };
 
 describe('bot-vs-bot WS implement helper', () => {
+  it(
+    'routes requestGameRecord to the record handler',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // The record handler counts its calls.
+      let records = 0;
+      const { receive } = await openSocket(
+        stubHandlers({
+          onRequestGameRecord: async (): Promise<{ ok: true }> => {
+            records += 1;
+            return { ok: true };
+          },
+        }),
+      );
+
+      // A watcher asks for the whole game, as after a reload.
+      receive('{"type":"requestGameRecord","payload":{}}');
+      await delay(0);
+
+      expect(records).toBe(1);
+    },
+  );
+
   it('routes step to the step handler', { timeout: 5000 }, async () => {
     expect.hasAssertions();
 

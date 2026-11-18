@@ -16,14 +16,17 @@ describe('registerWatchConnection function', () => {
       const registered = await registerWatchConnection(store, connection);
 
       expect(registered).toStrictEqual({ data: undefined, success: true });
-      // Then the game's events so far, none yet before a step, so a reload
-      // restores the log beside the board.
+      // TODO(wrong): it is sent the authoritative game record (opening state,
+      // events and current state), not a bare snapshot; the reason holds.
       expect(sent).toMatchObject([
         {
-          payload: { visibility: 'authoritative' },
-          type: 'gameSnapshot',
+          payload: {
+            events: [],
+            gameState: { visibility: 'authoritative' },
+            visibility: 'authoritative',
+          },
+          type: 'gameRecord',
         },
-        { payload: [], type: 'eventLog' },
       ]);
     },
   );
