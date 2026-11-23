@@ -1,0 +1,60 @@
+#!/bin/sh
+# Checks the commit subject: Conventional Commits, and no longer than a
+# subject should be.
+#
+# Inert until someone points git at this directory, the same as the
+# pre-commit hook beside it:
+#
+#   git config core.hooksPath .githooks
+#
+# It exists because the convention lived only in the docs. Subjects drifted
+# into paragraphs: what changed, why, and what was or was not checked, all on
+# one line. The subject says what changed; the body carries the rest.
+#
+# To commit without it, deliberately:
+#
+#   git commit --no-verify
+set -e
+
+subject=$(sed -n '1p' "$1")
+
+# Messages git writes itself, and the autosquash markers, are not ours to shape.
+case "$subject" in
+  "Merge "* | "Revert \""* | "fixup!"* | "squash!"* | "amend!"*) exit 0 ;;
+esac
+
+# type(optional scope)(optional !): description
+if ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|merge)(\([a-z0-9@/._-]+\))?!?: .+'; then
+  cat >&2 <<MSG
+The commit subject does not follow Conventional Commits:
+
+  $subject
+
+Use one of these types, a colon, a space, and a description:
+
+  feat fix docs style refactor perf test build ci chore revert merge
+
+For example:
+
+  feat(armies): tally reserve and routed units under each card
+  fix!: stop sending the opponent's hand to a seat
+
+A scope in parentheses is optional. A \`!\` before the colon marks a breaking
+change.
+MSG
+  exit 1
+fi
+
+# Aim for about 72 characters; past 100 the subject is a paragraph.
+length=$(printf '%s' "$subject" | wc -m | tr -d ' ')
+if [ "$length" -gt 100 ]; then
+  cat >&2 <<MSG
+The commit subject is $length characters; the limit is 100, and about 72 reads best:
+
+  $subject
+
+Say what changed in the subject. Put why, and anything else, in the body
+after a blank line.
+MSG
+  exit 1
+fi
