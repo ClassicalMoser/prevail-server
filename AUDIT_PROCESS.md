@@ -38,6 +38,8 @@ Commentary is the point of the pass.
 
 **Never overwrite.** An existing comment is an authored definition of meaning. Do not remove it, shorten it, or rewrite it. Where it looks wrong, leave it and mark it.
 
+**A change keeps its own comments true.** The never-overwrite rule protects meaning someone wrote; it does not keep a description of code that has since changed. A commit that changes what code does rewrites the comments describing that behaviour, in the same commit. Do not leave the old comment standing with a `TODO(wrong)` beside it. That mark is for when the right behaviour is in question, not for a comment the change itself made stale.
+
 Where a comment is missing, write one. It will be clarified later; absent is worse than approximate.
 
 What is usually thin is in-body commentary. Add the line that says why the step is there: what it does for the player, the watcher, or the author, and which rule or policy it serves. A comment must match the check the code makes.

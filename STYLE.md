@@ -69,6 +69,8 @@ A comment must match the code beneath it. One describing a parameter, a branch o
 
 Existing commentary is authored. Do not remove it, shorten it, or rewrite it. A comment that reads thin may be carrying a distinction you have not met yet: leave it, and mark it if you must. The remedy for a weak comment is a better comment, never a deleted one. If you cannot state why a step is there, leave a `TODO(misleading)` or `TODO(composition)` mark saying what you could not state rather than guessing.
 
+A change keeps its own comments true. A commit that changes what code does rewrites the comments describing that behaviour, in the same commit, rather than leaving the old one with a mark beside it. `TODO(wrong)` is for when the right behaviour is in question, not for a comment the change itself made stale.
+
 Two practices get it written, and both apply to every change:
 
 **Write the comment before the code.** State the reason for a step first, then write or change the code so it matches that reason. A step with no reason to introduce does not get introduced, and a comment that stops matching its check shows up at once.
