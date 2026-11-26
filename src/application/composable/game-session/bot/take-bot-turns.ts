@@ -48,9 +48,9 @@ const takeBotTurns = async (
     if (state === undefined) {
       return;
     }
-    // `winner` is set by the terminal `gameOver` effect (including draws), and
-    // reads 'pending' until then.
-    // TODO(misleading): §11.3 has no draw, and `winner` has no value for one.
+    // `winner` names a side once the terminal `gameOver` effect is applied, and
+    // reads 'pending' until then. There is no draw (§11.3), so every game that
+    // ends names one.
     if (state.winner !== 'pending') {
       return;
     }
