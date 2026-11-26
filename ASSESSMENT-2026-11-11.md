@@ -46,6 +46,7 @@ Each is a `TODO(...)` where it stands; this only indexes them.
 - `composition/create-fanout-engine-ports.ts` `TODO(wrong)`: a failed round-snapshot send is swallowed with no log line.
 - `composition/send-route-result.ts` `TODO(composition)`: a success with neither data nor a 204 status sends nothing.
 - `application/use_cases/games/create-vs-bot-game.ts` `TODO(misleading)`: the human's and the bot's missing army are worded differently, and differ from bot-vs-bot.
+- `application/composable/game-session/bot/take-bot-turns.ts` `TODO(misleading)`: the game-over check says `winner` covers draws; §11.3 has none, and `winner` has no value for one.
 - `application/use_cases/games/get-seat-subject.ts` `TODO(misleading)`: `get` answers `undefined`, which DESIGN calls `find`; the name is the port's.
 - `application/use_cases/armies/owned-army-use-cases.ts` `TODO(composition)`: do archived armies stay referenced by past games?
 - `infrastructure/database/adapters/certify-with-latest-rules.ts` `TODO(wrong)`: no rules version is a silent 500.

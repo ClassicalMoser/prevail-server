@@ -41,9 +41,10 @@ const getGameReplay = async (
         const missing = gameNotFound();
         return missing;
       }
-      // A game is over once it names a winner (§11.3: there is no draw).
-      // Until then the whole game would show both hands.
-      if (game.gameState.winner === undefined) {
+      // A game is over once it names a winner (§11.3: there is no draw);
+      // until then `winner` reads 'pending', and the whole game would show
+      // both hands.
+      if (game.gameState.winner === 'pending') {
         const inPlay: DataErrorSignature<Game> = {
           message: 'The game is not over',
           status: 409,

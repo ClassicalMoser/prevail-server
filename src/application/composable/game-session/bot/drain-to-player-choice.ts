@@ -38,7 +38,8 @@ const drainToPlayerChoice = async (
     return missing;
   }
   // A finished game owes no choice; the step reports it instead of playing.
-  if (game.gameState.winner !== undefined) {
+  // `winner` reads 'pending' until the game names one.
+  if (game.gameState.winner !== 'pending') {
     const over: DrainToPlayerChoiceResult = { status: 'gameOver', game };
     return over;
   }
@@ -84,7 +85,7 @@ const drainToPlayerChoice = async (
     const missing: DrainToPlayerChoiceResult = { status: 'missing' };
     return missing;
   }
-  if (after.gameState.winner !== undefined) {
+  if (after.gameState.winner !== 'pending') {
     const over: DrainToPlayerChoiceResult = { status: 'gameOver', game: after };
     return over;
   }
