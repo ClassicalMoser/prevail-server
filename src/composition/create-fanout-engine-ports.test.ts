@@ -7,13 +7,14 @@ import type {
 import { createFanoutEnginePorts } from './create-fanout-engine-ports';
 
 // One small player-choice event; the ports only forward it.
-const choiceEvent = {
-  choiceType: 'issueCommand',
+const choiceEvent: Event = {
+  // Declining is a units allocation that orders nobody (§4.3.2); the whole of
+  // Issue Commands is one issueCommands choice.
+  allocation: { allocationType: 'units', units: [] },
+  choiceType: 'issueCommands',
   eventType: 'playerChoice',
-  // Stopping is an issueCommand with no order; rules dropped doneIssuingCommands.
-  order: null,
   player: 'white',
-} as Event; // narrow fixture; Event is a large domain union
+};
 
 // An army with no units or command cards: the ports only store the game.
 const placeholderArmy = {

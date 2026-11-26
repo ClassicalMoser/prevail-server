@@ -13,10 +13,11 @@ describe('submitPlayerChoice function', () => {
       const result = await submitPlayerChoice(store, {
         gameId: 'missing',
         playerChoice: {
-          choiceType: 'issueCommand',
+          // Declining is a units allocation that orders nobody (§4.3.2); the
+          // whole of Issue Commands is one issueCommands choice.
+          allocation: { allocationType: 'units', units: [] },
+          choiceType: 'issueCommands',
           eventType: 'playerChoice',
-          // Stopping is an issueCommand with no order; rules dropped doneIssuingCommands.
-          order: null,
           player: 'white',
         },
         side: 'white',
@@ -50,10 +51,11 @@ describe('submitPlayerChoice function', () => {
       const result = await submitPlayerChoice(store, {
         gameId: 'game-1',
         playerChoice: {
-          choiceType: 'issueCommand',
+          // Declining is a units allocation that orders nobody (§4.3.2); the
+          // whole of Issue Commands is one issueCommands choice.
+          allocation: { allocationType: 'units', units: [] },
+          choiceType: 'issueCommands',
           eventType: 'playerChoice',
-          // Stopping is an issueCommand with no order; rules dropped doneIssuingCommands.
-          order: null,
           player: 'white',
         },
         side: 'white',

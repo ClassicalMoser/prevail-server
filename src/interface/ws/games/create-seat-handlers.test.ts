@@ -14,13 +14,14 @@ const context = {
 
 // A choice to stop issuing commands; the seat handler forwards it without
 // reading it.
-const choice = {
-  choiceType: 'issueCommand',
+const choice: PlayerChoiceEvent = {
+  // Declining is a units allocation that orders nobody (§4.3.2); the whole of
+  // Issue Commands is one issueCommands choice.
+  allocation: { allocationType: 'units', units: [] },
+  choiceType: 'issueCommands',
   eventType: 'playerChoice',
-  // Stopping is an issueCommand with no order; rules dropped doneIssuingCommands.
-  order: null,
   player: 'white',
-} as PlayerChoiceEvent; // narrow fixture; the handler only forwards the choice
+};
 
 describe('createSeatHandlers function', () => {
   it('opens by registering the seat it owns', { timeout: 5000 }, async () => {
