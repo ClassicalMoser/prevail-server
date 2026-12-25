@@ -47,7 +47,7 @@ describe('createSeatHandlers function', () => {
     ); // only registration is called here
 
     // Opening a seat registers it, so the game can send this player its events.
-    const opened = await handlers.onOpen(context, vi.fn());
+    const opened = await handlers.onOpen(context, vi.fn(), vi.fn());
 
     expect(opened).toMatchObject({ ok: true });
     // The registration names the game, the seat side and the player's own
@@ -73,7 +73,9 @@ describe('createSeatHandlers function', () => {
     ); // only registration is called here
 
     // The refusal's message becomes the close reason, so the client sees why.
-    await expect(handlers.onOpen(context, vi.fn())).resolves.toStrictEqual({
+    await expect(
+      handlers.onOpen(context, vi.fn(), vi.fn()),
+    ).resolves.toStrictEqual({
       ok: false,
       reason: 'Seat not assigned to this player',
     });

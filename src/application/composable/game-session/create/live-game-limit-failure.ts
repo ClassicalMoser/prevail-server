@@ -1,14 +1,16 @@
 import type { ErrorSignature } from '@ports';
 import type { GameSessionStore } from '../session/game-session-store';
+import { sessionSubjects } from '../session/session-subjects';
 import { MAX_LIVE_GAMES_PER_SUBJECT } from './max-live-games-per-subject';
 
 /**
  * Refuse a new game to a subject who already holds the most live games.
  *
- * Both create use cases call this before reading any army. A game counts for
- * the subject it was made for: the human of a vs-bot game, or the creator of
- * a bot-vs-bot game. It counts until it is evicted, finished or not, since an
- * ended game is held in memory the same as one in play.
+ * Every use case that hosts a game for a subject calls this before reading
+ * any army. A game counts for the subject it was made for: the human of a
+ * vs-bot game, the creator of a bot-vs-bot game or of a room, and both players
+ * of a game between two. It counts until it is evicted, finished or not, since
+ * an ended game is held in memory the same as one in play.
  *
  * @param store - Live-game memory, whose session meta names each game's subject.
  * @param subject - Auth subject asking to create a game.
@@ -18,11 +20,10 @@ const liveGameLimitFailure = (
   store: GameSessionStore,
   subject: string,
 ): ErrorSignature | undefined => {
-  // Each kind of game names its subject in a different field.
+  // Each kind of game names its subjects in different fields; `sessionSubjects`
+  // reads them.
   const held = [...store.metaByGameId.values()].filter((meta) =>
-    meta.kind === 'vsBot'
-      ? meta.humanSubject === subject
-      : meta.creatorSubject === subject,
+    sessionSubjects(meta).includes(subject),
   ).length;
   // Below the cap the subject may create one more.
   if (held < MAX_LIVE_GAMES_PER_SUBJECT) {

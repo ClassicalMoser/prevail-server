@@ -66,4 +66,45 @@ describe('evictSession function', () => {
     expect(store.connections.get('game-2')?.size).toBe(1);
     expect(store.watchers.get('game-2')?.size).toBe(1);
   });
+
+  it(
+    'closes a socket still open on the game, saying it is no longer hosted',
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
+
+      // A finished game past its retention, with the human's seat and a
+      // watcher both still connected.
+      const store = gameSessionStore();
+      const seat = seatConnection({
+        gameId: 'game-1',
+        side: 'white',
+        subject: 'a',
+      });
+      const watching = watcher('game-1');
+      store.connections.set('game-1', new Set([seat.connection]));
+      store.watchers.set('game-1', new Set([watching.connection]));
+
+      evictSession(store, 'game-1');
+
+      // Each is told why its board went quiet.
+      expect(seat.connection.close).toHaveBeenCalledWith(
+        'The game is no longer hosted',
+      );
+      expect(watching.connection.close).toHaveBeenCalledWith(
+        'The game is no longer hosted',
+      );
+    },
+  );
+
+  it('forgets when the game ended', { timeout: 5000 }, () => {
+    expect.hasAssertions();
+
+    const store = gameSessionStore();
+    store.endedAtByGameId.set('game-1', 5);
+
+    evictSession(store, 'game-1');
+
+    expect(store.endedAtByGameId.size).toBe(0);
+  });
 });

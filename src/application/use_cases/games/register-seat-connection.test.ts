@@ -12,6 +12,7 @@ import type { GameSessionOutbound } from '@ports';
 import assert from 'node:assert/strict';
 import {
   blackArmyId,
+  hostedRoom,
   miniArmy,
   liveGameStore,
   seatConnection,
@@ -48,6 +49,7 @@ describe('registerSeatConnection function', () => {
 
       // A different subject tries to sit in the human's seat.
       const registered = await registerSeatConnection(store, {
+        close: vi.fn<(reason: string) => void>(),
         gameId: created.data,
         send: () => {
           /* Unused */
@@ -91,6 +93,7 @@ describe('registerSeatConnection function', () => {
       // Record what the human's socket receives on connecting.
       const messages: GameSessionOutbound[] = [];
       const registered = await registerSeatConnection(store, {
+        close: vi.fn<(reason: string) => void>(),
         gameId: created.data,
         send: (message) => {
           messages.push(message);
@@ -146,6 +149,7 @@ describe('registerSeatConnection function', () => {
 
       const messages: GameSessionOutbound[] = [];
       await registerSeatConnection(store, {
+        close: vi.fn<(reason: string) => void>(),
         gameId: created.data,
         send: (message) => {
           messages.push(message);
@@ -238,6 +242,7 @@ describe('registerSeatConnection function', () => {
 
       // The same seat connects while that submit (and the bot reply it triggers) is running.
       const registerPromise = registerSeatConnection(store, {
+        close: vi.fn<(reason: string) => void>(),
         gameId: created.data,
         send: (message) => {
           messages.push(message);
@@ -298,6 +303,48 @@ describe('registerSeatConnection function', () => {
         success: false,
       });
       expect(fifth.sent).toStrictEqual([]);
+    },
+  );
+
+  it(
+    "admits a room's creator to wait, sending nothing until the room is joined",
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // The fixture opens a room and registers its creator's socket.
+      const { store, roomId, creatorSeat } = await hostedRoom();
+
+      // The socket is in the room's fan-out set, and has been sent nothing:
+      // there is no game to show yet.
+      expect(store.connections.get(roomId)?.has(creatorSeat.connection)).toBe(
+        true,
+      );
+      expect(creatorSeat.sent).toStrictEqual([]);
+    },
+  );
+
+  it(
+    'refuses anyone but the creator a seat in a room',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      const { store, roomId } = await hostedRoom();
+      const stranger = seatConnection({
+        gameId: roomId,
+        side: 'black',
+        subject: 'auth0|stranger',
+      });
+
+      const result = await registerSeatConnection(store, stranger.connection);
+
+      // The free seat is nobody's until a player joins through `joinRoom`.
+      expect(result).toStrictEqual({
+        message: 'Seat not assigned to this player',
+        status: 403,
+        success: false,
+      });
     },
   );
 });

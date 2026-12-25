@@ -61,9 +61,12 @@ const createSeatHandlers = (
   onOpen: async (
     context: WsSeatConnectionContext<GameWsParams>,
     send: (message: unknown) => void,
+    close: (reason: string) => void,
   ): Promise<WsOpenResult<GameSeatConnection>> => {
-    // The connection is the seat's mailbox: the session writes events to it.
+    // The connection is the seat's mailbox: the session writes events to it,
+    // and closes it if it stops hosting the game while the seat is connected.
     const connection: GameSeatConnection = {
+      close,
       gameId: context.params.gameId,
       send: (message: GameSessionOutbound) => {
         send(message);

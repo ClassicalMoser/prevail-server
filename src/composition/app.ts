@@ -37,7 +37,10 @@ import { readTrustProxy } from './read-trust-proxy';
 import { requireEnv } from './require-env';
 import { resolveCardRendererAssetsDir } from './resolve-card-renderer-assets-dir';
 import { SESSION_SWEEP_INTERVAL_MS } from './session-sweep-interval';
+import { SOCKET_HEARTBEAT_INTERVAL_MS } from './socket-heartbeat-interval';
 import { startIdleSessionSweep } from './start-idle-session-sweep';
+import { startSocketHeartbeat } from './start-socket-heartbeat';
+import type { SocketHeartbeat } from './start-socket-heartbeat';
 
 /** The environment the server is configured from: `process.env` in `main.ts`. */
 type AppEnv = Readonly<Record<string, string | undefined>>;
@@ -222,12 +225,14 @@ const createAppUseCases = (
  * @param clientOrigins - Browser origins CORS allows.
  * @param auth - The one token verifier both transports share.
  * @param appRoutes - The HTTP and socket routes to mount.
+ * @param watchSocket - Puts each upgraded socket under the heartbeat.
  */
 const mountApp = async (
   app: FastifyApp,
   clientOrigins: readonly string[],
   auth: AuthPort,
   appRoutes: AppRoutes,
+  watchSocket: SocketHeartbeat['watch'],
 ): Promise<void> => {
   // Registered before the routes so browser preflight is answered for them.
   await app.register(cors, createCorsOptions(clientOrigins));
@@ -238,7 +243,7 @@ const mountApp = async (
   // Each HTTP route checks the token its own contract requires.
   registerHttp(app, auth, appRoutes.routes);
   // Socket routes check the token during the upgrade, before any game code runs.
-  await registerWs(app, auth, appRoutes.wsRoutes);
+  await registerWs(app, auth, appRoutes.wsRoutes, watchSocket);
 };
 
 /**
@@ -309,6 +314,16 @@ const createApp = async (env: AppEnv): Promise<FastifyApp> => {
     stopSessionSweep();
   });
 
+  // A game is kept while a socket is open on it, so a connection lost without
+  // a close would hold its game for good: every socket is pinged twice a
+  // minute and dropped when it stops answering. Closing the app stops the timer.
+  const socketHeartbeat = startSocketHeartbeat({
+    intervalMs: SOCKET_HEARTBEAT_INTERVAL_MS,
+  });
+  app.addHook('onClose', () => {
+    socketHeartbeat.stop();
+  });
+
   // TODO(wrong): there is no configureApp now; mountApp mounts these routes
   // just below, still inside createApp.
   // The interface layer binds contracts to use cases; nothing is mounted on
@@ -318,7 +333,13 @@ const createApp = async (env: AppEnv): Promise<FastifyApp> => {
     wsRoutes: createWsRoutes(gameSessionUseCases, logger),
   };
 
-  await mountApp(app, settings.clientOrigins, auth, appRoutes);
+  await mountApp(
+    app,
+    settings.clientOrigins,
+    auth,
+    appRoutes,
+    socketHeartbeat.watch,
+  );
   return app;
 };
 

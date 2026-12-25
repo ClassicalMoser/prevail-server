@@ -117,4 +117,128 @@ describe('createGameRoutes function', () => {
       });
     },
   );
+
+  it(
+    'opens a room for the authenticated subject with the body it sent',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // A double that seats the creator on black and echoes who asked, and
+      // in which mode, as the room's id.
+      const roomUseCases = {
+        createRoom: async (subject: string, body: { gameMode: string }) => ({
+          data: {
+            gameId: `${subject}:${body.gameMode}`,
+            side: 'black' as const,
+          },
+          success: true as const,
+        }),
+      } as unknown as GameSessionUseCasesPort; // partial double; this case only hits createRoom
+      const route = createGameRoutes(roomUseCases, logger).find(
+        (registered) => registered.path === '/rooms',
+      );
+      assert.ok(route !== undefined);
+
+      const result = await route.invoke({
+        auth: { subject: 'auth0|creator' },
+        body: {
+          armyId: '550e8400-e29b-41d4-a716-446655440001',
+          gameMode: 'mini',
+        },
+        headers: {},
+        params: {},
+        query: {},
+      } satisfies WireRouteRequest);
+
+      expect(result).toStrictEqual({
+        data: { gameId: 'auth0|creator:mini', side: 'black' },
+        success: true,
+      });
+    },
+  );
+
+  it(
+    'lists the open rooms for the authenticated subject',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // A double that records who asked and answers one room.
+      const asked: string[] = [];
+      const room = {
+        gameMode: 'mini' as const,
+        id: '550e8400-e29b-41d4-a716-446655440004',
+      };
+      const roomUseCases = {
+        getOpenRooms: async (subject: string) => {
+          asked.push(subject);
+          return { data: [room], success: true as const };
+        },
+      } as unknown as GameSessionUseCasesPort; // partial double; this case only hits getOpenRooms
+      const route = createGameRoutes(roomUseCases, logger).find(
+        (registered) => registered.path === '/rooms/open',
+      );
+      assert.ok(route !== undefined);
+
+      const result = await route.invoke({
+        auth: { subject: 'auth0|visitor' },
+        body: undefined,
+        headers: {},
+        params: {},
+        query: {},
+      } satisfies WireRouteRequest);
+
+      // The list is the visitor's: the use case leaves their own room out.
+      expect(asked).toStrictEqual(['auth0|visitor']);
+      expect(result).toStrictEqual({ data: [room], success: true });
+    },
+  );
+
+  it(
+    "joins the path's room for the authenticated subject with their army",
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // A double that records what it was asked and seats the joiner on black.
+      const asked: unknown[] = [];
+      const roomUseCases = {
+        joinRoom: async (subject: string, roomId: string, body: unknown) => {
+          asked.push([subject, roomId, body]);
+          return {
+            data: { gameId: roomId, side: 'black' as const },
+            success: true as const,
+          };
+        },
+      } as unknown as GameSessionUseCasesPort; // partial double; this case only hits joinRoom
+      const route = createGameRoutes(roomUseCases, logger).find(
+        (registered) => registered.path === '/rooms/id/:roomId/join',
+      );
+      assert.ok(route !== undefined);
+
+      const result = await route.invoke({
+        auth: { subject: 'auth0|joiner' },
+        body: { armyId: '550e8400-e29b-41d4-a716-446655440002' },
+        headers: {},
+        params: { roomId: '550e8400-e29b-41d4-a716-446655440004' },
+        query: {},
+      } satisfies WireRouteRequest);
+
+      expect(asked).toStrictEqual([
+        [
+          'auth0|joiner',
+          '550e8400-e29b-41d4-a716-446655440004',
+          { armyId: '550e8400-e29b-41d4-a716-446655440002' },
+        ],
+      ]);
+      expect(result).toStrictEqual({
+        data: {
+          gameId: '550e8400-e29b-41d4-a716-446655440004',
+          side: 'black',
+        },
+        success: true,
+      });
+    },
+  );
 });

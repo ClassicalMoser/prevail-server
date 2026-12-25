@@ -19,7 +19,7 @@
   "dependencies": {
     "@auth0/auth0-api-js": "^1.6.1",
     "@aws-sdk/client-s3": "^3.1075.0",
-    "@classicalmoser/prevail-contracts": "^0.0.1",
+    "@classicalmoser/prevail-contracts": "^0.0.2",
     "@classicalmoser/prevail-rules": "^0.0.1",
     "@fastify/cors": "^11.2.0",
     "@fastify/rate-limit": "^11.2.2",

@@ -42,4 +42,21 @@ describe('enqueue function', () => {
       expect(store.lastActivityByGameId.get('game-1')).toBe(42);
     },
   );
+
+  it(
+    'keeps no queue for a game that is not hosted',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // A message for a game evicted a moment ago still runs its job.
+      const store = gameSessionStore();
+
+      const ran = await enqueue(store, 'gone', async () => 'ran');
+
+      // Nothing is left behind that no sweep would visit.
+      expect(ran).toBe('ran');
+      expect(store.submitQueues.size).toBe(0);
+    },
+  );
 });

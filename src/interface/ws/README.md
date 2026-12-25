@@ -51,6 +51,16 @@ Opponent `chooseCard` card fields are redacted to `'hidden'` via `projectEventFo
 
 A seat's table is `playerChoice` and `requestGameSnapshot`; a watcher's is `step` and `requestGameSnapshot`. Adding a message type means adding one `createInboundHandler` entry to a table.
 
+## Entry point: open and join a room
+
+`POST /rooms` (`createRoomContract`) hosts a room from one of the caller's owned armies and a mode, and returns `{ gameId, side }`: the room's id and the side the server picked for the creator. The creator connects at once to the seat for that side:
+
+- `/ws/games/id/:roomId/white` or `/black`
+
+and receives nothing while the room waits. `POST /rooms/id/:roomId/join` (`joinRoomContract`) answers the joining player with `{ gameId, side }`; `gameId` is the room's id. The creator's waiting socket then receives `gameRecord` as its first message, and the joiner connects to the seat for `side` and receives the same, in their own view. The free seat of a room belongs to nobody: a socket for it is closed until a player has joined. A `requestGameRecord` or `requestGameSnapshot` sent on a room that is still waiting is answered with nothing, since the record comes when a player joins; a `playerChoice` is answered `choiceRejected`.
+
+The server may close a socket itself with 1000 and a reason: when a room has waited thirty minutes, when its creator opens another room, and when a finished game has been kept thirty minutes.
+
 ## Entry point: create vs-bot game
 
 `POST /games/vs-bot` (`createVsBotGameContract`) creates an in-memory **mini or standard** game from the caller's two owned army ids (`whiteArmyId` / `blackArmyId`) and returns the game id. The bot seat plays the rules bot (`prevail-rules/bot`) when it is the bot's turn. The authenticated human connects to:

@@ -10,6 +10,7 @@ describe('sendToSeat function', () => {
     const whiteMessages: GameSessionOutbound[] = [];
     const blackMessages: GameSessionOutbound[] = [];
     const white: GameSeatConnection = {
+      close: vi.fn<(reason: string) => void>(),
       gameId: 'game-1',
       send: (message) => {
         whiteMessages.push(message);
@@ -18,6 +19,7 @@ describe('sendToSeat function', () => {
       subject: 'human',
     };
     const black: GameSeatConnection = {
+      close: vi.fn<(reason: string) => void>(),
       gameId: 'game-1',
       send: (message) => {
         blackMessages.push(message);
@@ -50,6 +52,7 @@ describe('sendToSeat function', () => {
       // first one's send throws.
       const delivered: GameSessionOutbound[] = [];
       const broken: GameSeatConnection = {
+        close: vi.fn<(reason: string) => void>(),
         gameId: 'game-1',
         send: () => {
           throw new Error('socket closed');
@@ -58,6 +61,7 @@ describe('sendToSeat function', () => {
         subject: 'human',
       };
       const open: GameSeatConnection = {
+        close: vi.fn<(reason: string) => void>(),
         gameId: 'game-1',
         send: (message) => {
           delivered.push(message);

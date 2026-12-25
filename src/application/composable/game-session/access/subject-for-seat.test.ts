@@ -20,4 +20,39 @@ describe('subjectForSeat function', () => {
       expect(subjectForSeat(meta, 'black')).toBe(BOT_SUBJECT);
     },
   );
+
+  it('gives each of two players their own side', { timeout: 5000 }, () => {
+    expect.hasAssertions();
+
+    const meta = {
+      blackSubject: 'auth0|black',
+      gameMode: 'mini' as const,
+      kind: 'pvp' as const,
+      whiteSubject: 'auth0|white',
+    };
+
+    expect(subjectForSeat(meta, 'white')).toBe('auth0|white');
+    expect(subjectForSeat(meta, 'black')).toBe('auth0|black');
+  });
+
+  it(
+    "gives a room's creator their side and nobody the other",
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
+
+      // A room opened on black; white is free until a player joins.
+      const meta = {
+        createdAt: 0,
+        creatorArmyId: 'army-1',
+        creatorSide: 'black' as const,
+        creatorSubject: 'auth0|creator',
+        gameMode: 'mini' as const,
+        kind: 'room' as const,
+      };
+
+      expect(subjectForSeat(meta, 'black')).toBe('auth0|creator');
+      expect(subjectForSeat(meta, 'white')).toBeUndefined();
+    },
+  );
 });

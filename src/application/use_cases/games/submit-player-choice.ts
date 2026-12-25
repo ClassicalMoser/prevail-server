@@ -5,8 +5,9 @@ import type {
 import type { DataErrorSignature } from '@ports';
 import { enqueue } from '@application/composable/game-session/session/enqueue';
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
-import { requireVsBotSeat } from '@application/composable/game-session/access/require-vs-bot-seat';
+import { requireSeat } from '@application/composable/game-session/access/require-seat';
 import { takeBotTurns } from '@application/composable/game-session/bot/take-bot-turns';
+import { roomWaitingFailure } from '@application/composable/game-session/room/room-waiting-failure';
 
 /** A choice a socket submits: the game, the seat from its path, who it is, and the choice. */
 interface SubmitPlayerChoiceInput {
@@ -28,7 +29,7 @@ interface SubmitPlayerChoiceInput {
  *
  * @param store - Live-game memory.
  * @param input - Game, seat, subject, and choice.
- * @returns An empty success, or a 404, 403, or 400 envelope.
+ * @returns An empty success, or a 404, 403, 400 or (for a room) 409 envelope.
  */
 const submitPlayerChoice = async (
   store: GameSessionStore,
@@ -39,11 +40,16 @@ const submitPlayerChoice = async (
     input.gameId,
     async (): Promise<DataErrorSignature<void>> => {
       // Only the seat's owner may play for it.
-      const access = requireVsBotSeat(store, input);
+      const access = requireSeat(store, input);
       if (!access.success) {
         return access;
       }
       const meta = access.data;
+      // A room has no game to play a choice on until a second player joins.
+      if (meta.kind === 'room') {
+        const waiting = roomWaitingFailure();
+        return waiting;
+      }
 
       // A choice names the player it is for. It must be the seat's own side,
       // or a socket on one seat could play the other's cards.
@@ -66,7 +72,8 @@ const submitPlayerChoice = async (
       }
 
       // After the human plays, the bot answers until the human owes again.
-      if (input.side === meta.humanSide) {
+      // Between two players there is no bot: the other player answers.
+      if (meta.kind === 'vsBot' && input.side === meta.humanSide) {
         await takeBotTurns(store, input.gameId);
       }
 

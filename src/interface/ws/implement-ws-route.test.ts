@@ -156,4 +156,39 @@ describe('implementWsRoute function', () => {
       expect(closedFor).toStrictEqual(['left']);
     },
   );
+
+  it(
+    'closes the socket normally, with the reason, when the game closes it',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      const { socket, closed } = fakeSocket();
+      // The open handler keeps the close it is handed, as a seat's connection
+      // does, and the game uses it later.
+      const kept: { close: (reason: string) => void } = {
+        close: vi.fn<(reason: string) => void>(),
+      };
+      const route = implementWsRoute({
+        auth: { authRequired: true, permissionsRequired: [] },
+        buildContext: (admitted) => admitted.params.gameId,
+        close: vi.fn<() => void>(),
+        inbound: new Map(),
+        logger: recordingLogger(),
+        open: async (_context, _sendJson, closeSocket) => {
+          kept.close = closeSocket;
+          return { connectionHandle: 'h', ok: true as const };
+        },
+        paramsSchema: gameIdParamsSchema,
+        path: '/ws/games/id/:gameId/white',
+        rejectedType: 'choiceRejected',
+      });
+      await route.onConnection(wire, socket);
+
+      kept.close('The game is no longer hosted');
+
+      // 1000 is a normal closure: the client did nothing wrong.
+      expect(closed).toStrictEqual([[1000, 'The game is no longer hosted']]);
+    },
+  );
 });

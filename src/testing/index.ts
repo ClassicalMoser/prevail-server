@@ -22,6 +22,12 @@ export { recordedSql } from './recorded-sql';
 export { rowsForStatement } from './rows-for-statement';
 export { recordedTransactionSql } from './recorded-transaction-sql';
 export { seatConnection } from './seat-connection';
+export {
+  hostedRoom,
+  roomCreator,
+  roomJoiner,
+  startedRoomGame,
+} from './hosted-room';
 export { recordingLogger } from './recording-logger';
 export type { RecordingLogger } from './recording-logger';
 export type { RecordedSql, RecordedSqlCall } from './recorded-sql';

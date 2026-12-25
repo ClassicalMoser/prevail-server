@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import websocket from '@fastify/websocket';
 import type { AuthPort, WsRouteRegistry } from '@ports';
+import type { HeartbeatSocket } from './heartbeat-socket';
 import { mountWsRoute } from './mount-ws-route';
 
 /**
@@ -24,11 +25,13 @@ const maxSocketFrameBytes = 64 * 1024;
  * @param app - Fastify instance.
  * @param authPort - Token check used during upgrade.
  * @param routes - Socket routes from the contract registry.
+ * @param watchSocket - Puts each upgraded socket under the heartbeat.
  */
 const registerWs = async (
   app: FastifyInstance,
   authPort: AuthPort,
   routes: WsRouteRegistry,
+  watchSocket: (socket: HeartbeatSocket) => void,
 ): Promise<void> => {
   // Must come before any route declares { websocket: true }.
   await app.register(websocket, {
@@ -36,7 +39,7 @@ const registerWs = async (
   });
 
   for (const route of routes) {
-    mountWsRoute(app, authPort, route);
+    mountWsRoute(app, authPort, route, watchSocket);
   }
 };
 

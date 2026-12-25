@@ -9,6 +9,7 @@ A Node.js / Fastify backend for **Prevail: Ancient Battles**. It exposes HTTP AP
 - **Serves contract-defined HTTP routes** from `@classicalmoser/prevail-contracts`
 - **Hosts live games** via contract-defined WebSockets (`@fastify/websocket`) with an event-stream + round-reconcile protocol
 - **Creates human-vs-bot and bot-vs-bot games** (`POST /games/vs-bot`, `POST /games/bot-vs-bot`), hosted in memory, with the bot from `prevail-rules/bot`. Any finished game can be replayed whole by anyone signed in (`GET /games/id/:gameId/replay`)
+- **Hosts rooms for two players** (`POST /rooms`, `GET /rooms/open`, `POST /rooms/id/:roomId/join`): a room waits in memory for a second player, and joining it starts a live game between the two over the same seat WebSockets
 
 - **Persists** command cards, unit cards, and player-owned armies in Postgres
 - **Authenticates** Auth0 bearer tokens and maps `sub` → local `users`

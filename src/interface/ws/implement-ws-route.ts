@@ -38,6 +38,8 @@ const implementWsRoute = <TParams, TContext, THandle>(input: {
   open: (
     context: TContext,
     sendJson: SendJson,
+    /** Ends the socket from the server's side, with a reason for the client. */
+    closeSocket: (reason: string) => void,
   ) => Promise<WsOpenResult<THandle>>;
   close: (context: TContext, connectionHandle: THandle) => void;
   inbound: ReadonlyMap<string, InboundHandler<TContext, THandle>>;
@@ -62,6 +64,12 @@ const implementWsRoute = <TParams, TContext, THandle>(input: {
       socket.send(JSON.stringify(message));
     };
 
+    // The game may stop being hosted while this client is still connected (a
+    // finished game past its keeping time). 1000 is a normal closure: the
+    // client did nothing wrong, and the reason says why the board went quiet.
+    const closeSocket = (reason: string): void => {
+      socket.close(1000, reason);
+    };
     // Registration can wait seconds in the game's queue (bot turns pause between
     // choices), and the client may leave meanwhile. The close is heard from now
     // on; the game is told once there is a registered connection to remove.
@@ -80,7 +88,7 @@ const implementWsRoute = <TParams, TContext, THandle>(input: {
     // Opening registers the client with the game and may send its first snapshot.
     const opened = await openWsConnection({
       logger: input.logger,
-      open: () => input.open(context, sendJson),
+      open: () => input.open(context, sendJson, closeSocket),
       path: input.path,
     });
     if (!opened.ok) {

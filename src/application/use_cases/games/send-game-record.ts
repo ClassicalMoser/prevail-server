@@ -1,8 +1,7 @@
 import type { DataErrorSignature, GameSeatConnection } from '@ports';
 import { enqueue } from '@application/composable/game-session/session/enqueue';
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
-import { answerFailedRead } from '@application/composable/game-session/session/answer-failed-read';
-import { seatVisibility } from '@application/composable/game-session/access/seat-visibility';
+import { sendSeatRecord } from '@application/composable/game-session/fanout/send-seat-record';
 import { requireRegisteredSeat } from '@application/composable/game-session/access/require-registered-seat';
 
 /**
@@ -15,7 +14,7 @@ import { requireRegisteredSeat } from '@application/composable/game-session/acce
  *
  * @param store - Live-game memory.
  * @param connection - Seat asking for the record.
- * @returns An empty success, or a 404, 403, or 400 envelope.
+ * @returns An empty success (also for a room, with nothing sent), or a 404, 403 or 400 envelope.
  */
 const sendGameRecord = async (
   store: GameSessionStore,
@@ -26,6 +25,17 @@ const sendGameRecord = async (
   if (!access.success) {
     return access;
   }
+  // A room has no game to send until a second player joins, and the record
+  // is sent, unasked, when one does. A client asks as soon as it connects, so
+  // the request is not a fault: it is answered with nothing, not a refusal
+  // the player would read as their choice being rejected.
+  if (access.data.kind === 'room') {
+    const nothingYet: DataErrorSignature<void> = {
+      data: undefined,
+      success: true,
+    };
+    return nothingYet;
+  }
 
   // Loaded on the game queue, as a resync is, so the record cannot land
   // between a choice and the bot turns that follow it.
@@ -33,19 +43,14 @@ const sendGameRecord = async (
     store,
     connection.gameId,
     async (): Promise<DataErrorSignature<void>> => {
-      // Projected to the seat's view, so the opponent's hand stays hidden in
-      // the opening state and the history too.
-      const record = await store.runner.requestGameRecord(
-        connection.gameId,
+      // The record is read and projected for this seat by the same call that
+      // sends a room's creator their game when it starts.
+      const record = await sendSeatRecord(
+        store,
+        connection,
         access.data.gameMode,
-        seatVisibility(connection.side),
       );
-      if (!record.result) {
-        const failed = answerFailedRead(connection.gameId, record);
-        return failed;
-      }
-      connection.send({ payload: record.data, type: 'gameRecord' });
-      return { data: undefined, success: true };
+      return record;
     },
   );
   return sent;

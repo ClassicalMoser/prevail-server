@@ -54,10 +54,13 @@ const createWatchHandlers = (
   onOpen: async (
     context: WsWatchConnectionContext<GameWsParams>,
     send: (message: unknown) => void,
+    close: (reason: string) => void,
   ): Promise<WsOpenResult<GameWatchConnection>> => {
     // The connection is the watcher's mailbox: the session writes unprojected
-    // events to it, since both seats are bots.
+    // events to it, since both seats are bots, and closes it if it stops
+    // hosting the game while the watcher is connected.
     const connection: GameWatchConnection = {
+      close,
       gameId: context.params.gameId,
       send: (message: GameWatchOutbound) => {
         send(message);

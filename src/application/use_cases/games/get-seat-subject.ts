@@ -18,9 +18,9 @@ const getSeatSubject = (
   gameId: string,
   side: PlayerSide,
 ): string | undefined => {
-  // Only a vs-bot game has seats; a bot-vs-bot game has none to name.
+  // A bot-vs-bot game has no seats to name; every other kind has.
   const meta = store.metaByGameId.get(gameId);
-  if (meta === undefined || meta.kind !== 'vsBot') {
+  if (meta === undefined || meta.kind === 'botVsBot') {
     return undefined;
   }
   const subject = subjectForSeat(meta, side);

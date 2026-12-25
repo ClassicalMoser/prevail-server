@@ -38,8 +38,13 @@ const enqueue = async <T>(
       touchSession(store, gameId);
     }
   })();
-  // The next job for this game waits on this one.
-  store.submitQueues.set(gameId, run);
+  // The next job for this game waits on this one. Only a hosted game keeps a
+  // queue: a message for a game evicted a moment ago still runs, and is
+  // refused by its own access check, but leaves no entry behind that no sweep
+  // would ever visit.
+  if (store.metaByGameId.has(gameId)) {
+    store.submitQueues.set(gameId, run);
+  }
   return run;
 };
 

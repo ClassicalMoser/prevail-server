@@ -47,4 +47,43 @@ describe('liveGameLimitFailure function', () => {
 
     expect(liveGameLimitFailure(store, 'auth0|a')).toBeUndefined();
   });
+
+  it(
+    'counts a room for its creator and a game between two for both players',
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
+
+      // Three vs-bot games of auth0|a, a room they opened, and a game they
+      // joined on black: five in all.
+      const store = gameSessionStore();
+      for (const gameId of ['g1', 'g2', 'g3']) {
+        store.metaByGameId.set(gameId, {
+          gameMode: 'mini',
+          humanSide: 'white',
+          humanSubject: 'auth0|a',
+          kind: 'vsBot',
+        });
+      }
+      store.metaByGameId.set('room', {
+        createdAt: 0,
+        creatorArmyId: 'army-1',
+        creatorSide: 'white',
+        creatorSubject: 'auth0|a',
+        gameMode: 'mini',
+        kind: 'room',
+      });
+      store.metaByGameId.set('pvp', {
+        blackSubject: 'auth0|a',
+        gameMode: 'mini',
+        kind: 'pvp',
+        whiteSubject: 'auth0|b',
+      });
+
+      expect(liveGameLimitFailure(store, 'auth0|a')).toMatchObject({
+        status: 429,
+      });
+      expect(liveGameLimitFailure(store, 'auth0|b')).toBeUndefined();
+    },
+  );
 });

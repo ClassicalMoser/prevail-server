@@ -78,6 +78,8 @@ interface InGameSeatWsHandler<
   onOpen: (
     context: WsSeatConnectionContext<TParams>,
     send: (message: unknown) => void,
+    /** Ends this socket from the server's side, with a reason for the client. */
+    close: (reason: string) => void,
   ) => Promise<WsOpenResult<THandle>>;
   onPlayerChoice: (
     context: WsSeatConnectionContext<TParams>,
@@ -113,6 +115,8 @@ interface InGameBotVsBotWsHandler<
   onOpen: (
     context: WsWatchConnectionContext<TParams>,
     send: (message: unknown) => void,
+    /** Ends this socket from the server's side, with a reason for the client. */
+    close: (reason: string) => void,
   ) => Promise<WsOpenResult<THandle>>;
   /** Watcher asked to play one bot choice. */
   onStep: (

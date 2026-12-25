@@ -5,7 +5,13 @@ import {
 } from '@classicalmoser/prevail-rules/domain';
 import type { GameSeatConnection, GameSessionOutbound } from '@ports';
 import assert from 'node:assert/strict';
-import { blackArmyId, liveGameStore, miniArmy, whiteArmyId } from '@testing';
+import {
+  blackArmyId,
+  hostedRoom,
+  liveGameStore,
+  miniArmy,
+  whiteArmyId,
+} from '@testing';
 import { createVsBotGame } from './create-vs-bot-game';
 import { registerSeatConnection } from './register-seat-connection';
 import { sendGameRecord } from './send-game-record';
@@ -31,6 +37,7 @@ const hostedSeat = async (): Promise<{
   const sent: GameSessionOutbound[] = [];
   const socket = {
     connection: {
+      close: vi.fn<(reason: string) => void>(),
       gameId: created.data,
       send: (message: GameSessionOutbound): void => {
         sent.push(message);
@@ -93,6 +100,23 @@ describe('sendGameRecord function', () => {
 
       expect(sent).toMatchObject({ status: 400, success: false });
       expect(socket.sent).toStrictEqual([]);
+    },
+  );
+
+  it(
+    'sends nothing, and refuses nothing, in a room still waiting for a second player',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // The creator's socket is registered on a room nobody has joined.
+      const { store, creatorSeat } = await hostedRoom();
+
+      const result = await sendGameRecord(store, creatorSeat.connection);
+
+      // There is no game to send yet; the record comes when a player joins.
+      expect(result).toStrictEqual({ data: undefined, success: true });
+      expect(creatorSeat.sent).toStrictEqual([]);
     },
   );
 });

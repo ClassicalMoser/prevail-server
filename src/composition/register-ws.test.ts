@@ -53,7 +53,7 @@ describe('websocket route registration', () => {
     };
 
     const app = Fastify();
-    await registerWs(app, denyAuth, [route]);
+    await registerWs(app, denyAuth, [route], vi.fn<() => void>());
     const server = await listen(app);
 
     const ws = new WebSocket(`ws://127.0.0.1:${server.port}/ws/test`, {
@@ -91,7 +91,7 @@ describe('websocket route registration', () => {
       };
 
       const app = Fastify();
-      await registerWs(app, allowAllAuth, [route]);
+      await registerWs(app, allowAllAuth, [route], vi.fn<() => void>());
       const server = await listen(app);
 
       const ws = new WebSocket(`ws://127.0.0.1:${server.port}/ws/test`, {
@@ -133,7 +133,7 @@ describe('websocket route registration', () => {
       };
 
       const app = Fastify();
-      await registerWs(app, allowAllAuth, [route]);
+      await registerWs(app, allowAllAuth, [route], vi.fn<() => void>());
       const server = await listen(app);
 
       const ws = new WebSocket(
@@ -169,7 +169,7 @@ describe('websocket route registration', () => {
         path: '/ws/test-size',
       };
       const app = Fastify();
-      await registerWs(app, allowAllAuth, [route]);
+      await registerWs(app, allowAllAuth, [route], vi.fn<() => void>());
       await app.ready();
       const client = await app.injectWS('/ws/test-size', {
         headers: { authorization: 'Bearer good' },

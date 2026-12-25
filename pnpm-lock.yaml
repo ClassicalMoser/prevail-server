@@ -15,8 +15,8 @@ importers:
         specifier: ^3.1075.0
         version: 3.1075.0
       '@classicalmoser/prevail-contracts':
-        specifier: ^0.0.1
-        version: 0.0.1(@classicalmoser/prevail-rules@0.0.1)
+        specifier: ^0.0.2
+        version: 0.0.2(@classicalmoser/prevail-rules@0.0.1)
       '@classicalmoser/prevail-rules':
         specifier: ^0.0.1
         version: 0.0.1
@@ -253,8 +253,8 @@ packages:
       eslint-plugin-solid:
         optional: true
 
-  '@classicalmoser/prevail-contracts@0.0.1':
-    resolution: {integrity: sha512-Dmwd2lkd5of0hPhMZH9MB2W2goJPbbqeiTgBOTInr1Dknu7FztSo67c0ftSPHWyIoWbY/L/Sp5bPSPV3evIjQw==}
+  '@classicalmoser/prevail-contracts@0.0.2':
+    resolution: {integrity: sha512-O/7TSlMB/7AkDYFufoY6cCxuC4+yNTQGFJTITeLj66BlOimxcHppIe65qHZ+0fb8xC7sEI+t/w/ShcCTtnGG6w==}
     peerDependencies:
       '@classicalmoser/prevail-rules': 0.0.1
 
@@ -2434,7 +2434,7 @@ snapshots:
     optionalDependencies:
       eslint-plugin-import-boundaries: 0.8.3(eslint@10.5.0)
 
-  '@classicalmoser/prevail-contracts@0.0.1(@classicalmoser/prevail-rules@0.0.1)':
+  '@classicalmoser/prevail-contracts@0.0.2(@classicalmoser/prevail-rules@0.0.1)':
     dependencies:
       '@classicalmoser/prevail-rules': 0.0.1
       zod: 4.6.5

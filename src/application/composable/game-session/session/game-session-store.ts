@@ -53,6 +53,12 @@ interface GameSessionStore {
    * socket closing. Eviction drops a game idle for the limit with no socket.
    */
   lastActivityByGameId: Map<string, number>;
+  /**
+   * When each finished game ended. A game still in play has no entry.
+   * Eviction drops a finished game once it has been kept for the retention
+   * time, even with a socket still open on it.
+   */
+  endedAtByGameId: Map<string, number>;
   /** The clock activity is read from, in milliseconds; injected so specs set the time. */
   now: () => number;
   /**

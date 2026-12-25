@@ -105,6 +105,44 @@ describe('createBotVsBotGame function', () => {
   );
 
   it(
+    'refuses a new game with 503 while the server hosts five hundred',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // Five hundred games are hosted, each some other subject's, so the
+      // creator is within their own limit.
+      const { store } = liveGameStore({
+        [blackArmyId]: miniArmy(blackArmyId),
+        [whiteArmyId]: miniArmy(whiteArmyId),
+      });
+      for (let index = 0; index < 500; index += 1) {
+        store.metaByGameId.set(`g${index}`, {
+          creatorSubject: `auth0|other-${index}`,
+          gameMode: 'mini',
+          kind: 'botVsBot',
+          stuck: false,
+        });
+      }
+
+      const refused = await createBotVsBotGame(store, 'auth0|human', {
+        blackArmyId,
+        gameMode: 'mini',
+        whiteArmyId,
+      });
+
+      // Refused, and nothing more is held.
+      expect(refused).toStrictEqual({
+        message:
+          'The server is hosting as many games as it can; try again shortly',
+        status: 503,
+        success: false,
+      });
+      expect(store.metaByGameId.size).toBe(500);
+    },
+  );
+
+  it(
     'refuses a sixth live game for one subject with 429',
     { timeout: 5000 },
     async () => {

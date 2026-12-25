@@ -1,4 +1,4 @@
-import { gameSessionStore } from '@testing';
+import { gameSessionStore, hostedRoom, roomCreator } from '@testing';
 import { submitPlayerChoice } from './submit-player-choice';
 
 describe('submitPlayerChoice function', () => {
@@ -65,6 +65,36 @@ describe('submitPlayerChoice function', () => {
       expect(result).toStrictEqual({
         message: 'Seat not assigned to this player',
         status: 403,
+        success: false,
+      });
+    },
+  );
+
+  it(
+    'refuses a choice in a room still waiting for a second player with 409',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // The creator is connected to their room; nobody has joined.
+      const { store, roomId } = await hostedRoom();
+
+      const result = await submitPlayerChoice(store, {
+        gameId: roomId,
+        playerChoice: {
+          allocation: { allocationType: 'units', units: [] },
+          choiceType: 'issueCommands',
+          eventType: 'playerChoice',
+          player: 'white',
+        },
+        side: 'white',
+        subject: roomCreator,
+      });
+
+      // There is no game to play a choice on yet.
+      expect(result).toStrictEqual({
+        message: 'The room is still waiting for a second player',
+        status: 409,
         success: false,
       });
     },

@@ -1,8 +1,8 @@
 import type { DataErrorSignature, GameSeatConnection } from '@ports';
 import { getConnections } from '../fanout/get-connections';
-import type { VsBotSessionMeta } from '../session/game-session-meta';
+import type { SeatedSessionMeta } from '../session/game-session-meta';
 import type { GameSessionStore } from '../session/game-session-store';
-import { requireVsBotSeat } from './require-vs-bot-seat';
+import { requireSeat } from './require-seat';
 
 /**
  * Admit a seat socket that is already registered for its game.
@@ -17,16 +17,16 @@ import { requireVsBotSeat } from './require-vs-bot-seat';
 const requireRegisteredSeat = (
   store: GameSessionStore,
   connection: GameSeatConnection,
-): DataErrorSignature<VsBotSessionMeta> => {
+): DataErrorSignature<SeatedSessionMeta> => {
   // Same ownership check as at open: the human may speak only for their own seat.
-  const access = requireVsBotSeat(store, connection);
+  const access = requireSeat(store, connection);
   if (!access.success) {
     return access;
   }
   // A socket that never passed registration is not in the set; refuse it so a
   // message cannot skip the open-time check.
   if (!getConnections(store, connection.gameId).has(connection)) {
-    const unregistered: DataErrorSignature<VsBotSessionMeta> = {
+    const unregistered: DataErrorSignature<SeatedSessionMeta> = {
       message: 'Seat connection is not registered',
       status: 400,
       success: false,

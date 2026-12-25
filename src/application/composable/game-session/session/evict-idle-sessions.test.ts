@@ -96,4 +96,140 @@ describe('evictIdleSessions function', () => {
       expect(store.lastActivityByGameId.get('game-1')).toBe(600_000);
     },
   );
+
+  it(
+    'evicts a game that ended thirty minutes ago, even with a socket open',
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
+
+      // The game ended at 0 and the clock reads exactly thirty minutes later;
+      // the human's seat is still connected, on the final board.
+      const { store, forgotten } = storeAt({ lastActive: 0, now: 1_800_000 });
+      store.endedAtByGameId.set('game-1', 0);
+      const seat = seatConnection({
+        gameId: 'game-1',
+        side: 'white',
+        subject: 'auth0|a',
+      });
+      store.connections.set('game-1', new Set([seat.connection]));
+
+      evictIdleSessions(store);
+
+      expect(store.metaByGameId.has('game-1')).toBe(false);
+      expect(forgotten).toStrictEqual(['game-1']);
+    },
+  );
+
+  it(
+    'keeps a game that ended less than thirty minutes ago while a socket is open',
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
+
+      // Ended one millisecond short of thirty minutes before the clock.
+      const { store, forgotten } = storeAt({ lastActive: 0, now: 1_800_000 });
+      store.endedAtByGameId.set('game-1', 1);
+      const seat = seatConnection({
+        gameId: 'game-1',
+        side: 'white',
+        subject: 'auth0|a',
+      });
+      store.connections.set('game-1', new Set([seat.connection]));
+
+      evictIdleSessions(store);
+
+      expect(store.metaByGameId.has('game-1')).toBe(true);
+      expect(forgotten).toStrictEqual([]);
+    },
+  );
+
+  it(
+    'evicts a room thirty seconds after its creator left',
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
+
+      // A room with no socket, last active at 0; the clock reads thirty
+      // seconds later, far short of a game's ten minutes.
+      const { store, forgotten } = storeAt({ lastActive: 0, now: 30_000 });
+      store.metaByGameId.set('game-1', {
+        createdAt: 0,
+        creatorArmyId: 'army-1',
+        creatorSide: 'white',
+        creatorSubject: 'auth0|a',
+        gameMode: 'mini',
+        kind: 'room',
+      });
+
+      evictIdleSessions(store);
+
+      expect(store.metaByGameId.has('game-1')).toBe(false);
+      expect(forgotten).toStrictEqual(['game-1']);
+    },
+  );
+
+  it(
+    'keeps a room whose creator is connected, short of thirty minutes',
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
+
+      // Opened at 1; the clock reads thirty minutes after 0, one millisecond
+      // short of the room's limit. The creator's seat is connected.
+      const { store, forgotten } = storeAt({ lastActive: 1, now: 1_800_000 });
+      store.metaByGameId.set('game-1', {
+        createdAt: 1,
+        creatorArmyId: 'army-1',
+        creatorSide: 'white',
+        creatorSubject: 'auth0|a',
+        gameMode: 'mini',
+        kind: 'room',
+      });
+      const seat = seatConnection({
+        gameId: 'game-1',
+        side: 'white',
+        subject: 'auth0|a',
+      });
+      store.connections.set('game-1', new Set([seat.connection]));
+
+      evictIdleSessions(store);
+
+      expect(store.metaByGameId.has('game-1')).toBe(true);
+      expect(forgotten).toStrictEqual([]);
+    },
+  );
+
+  it(
+    'closes a room that has waited thirty minutes, though its creator is connected',
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
+
+      // Opened at 0; the clock reads exactly thirty minutes later.
+      const { store } = storeAt({ lastActive: 0, now: 1_800_000 });
+      store.metaByGameId.set('game-1', {
+        createdAt: 0,
+        creatorArmyId: 'army-1',
+        creatorSide: 'white',
+        creatorSubject: 'auth0|a',
+        gameMode: 'mini',
+        kind: 'room',
+      });
+      const seat = seatConnection({
+        gameId: 'game-1',
+        side: 'white',
+        subject: 'auth0|a',
+      });
+      store.connections.set('game-1', new Set([seat.connection]));
+
+      evictIdleSessions(store);
+
+      // The room is gone and the creator's socket is told.
+      expect(store.metaByGameId.has('game-1')).toBe(false);
+      expect(seat.connection.close).toHaveBeenCalledWith(
+        'The game is no longer hosted',
+      );
+    },
+  );
 });

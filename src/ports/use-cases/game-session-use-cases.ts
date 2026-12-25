@@ -1,6 +1,10 @@
 import type {
   CreateBotVsBotGameBody,
+  CreateRoomBody,
   CreateVsBotGameBody,
+  JoinRoomBody,
+  JoinedRoom,
+  Room,
 } from '@classicalmoser/prevail-contracts';
 import type {
   FailValidationResult,
@@ -27,6 +31,12 @@ interface GameSeatConnection {
   side: PlayerSide;
   subject: string;
   send: (message: GameSessionOutbound) => void;
+  /**
+   * End the connection from the server's side, with a reason the client is
+   * shown. The session calls it when it stops hosting the game while the
+   * socket is still open, so the player is told instead of left on a dead board.
+   */
+  close: (reason: string) => void;
 }
 
 /**
@@ -49,6 +59,11 @@ interface GameWatchConnection {
   gameId: string;
   subject: string;
   send: (message: GameWatchOutbound) => void;
+  /**
+   * End the connection from the server's side, with a reason the client is
+   * shown; called when the session stops hosting the game being watched.
+   */
+  close: (reason: string) => void;
 }
 
 /**
@@ -66,6 +81,22 @@ interface GameSessionUseCasesPort {
     subject: string,
     body: CreateBotVsBotGameBody,
   ) => Promise<DataErrorSignature<string>>;
+  /**
+   * Opens a room, a live game that waits for a second player; returns the
+   * room's id, which is the game's id once it is joined.
+   */
+  createRoom: (
+    subject: string,
+    body: CreateRoomBody,
+  ) => Promise<DataErrorSignature<JoinedRoom>>;
+  /** Lists the rooms the subject may join now: other players', creator connected. */
+  getOpenRooms: (subject: string) => Promise<DataErrorSignature<Room[]>>;
+  /** Joins a room with the subject's army, which starts the game. */
+  joinRoom: (
+    subject: string,
+    roomId: string,
+    body: JoinRoomBody,
+  ) => Promise<DataErrorSignature<JoinedRoom>>;
   /**
    * Registers the creator's bot-vs-bot socket for authoritative fanout and
    * sends its current `gameSnapshot` as the first outbound message.

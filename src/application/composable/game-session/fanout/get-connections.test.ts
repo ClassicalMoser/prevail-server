@@ -12,6 +12,7 @@ describe('getConnections function', () => {
       const store = gameSessionStore();
       // A minimal seat socket; the set only needs to hold it.
       const connection: GameSeatConnection = {
+        close: vi.fn<(reason: string) => void>(),
         gameId: 'game-1',
         send: vi.fn<(message: unknown) => void>(),
         side: 'white',

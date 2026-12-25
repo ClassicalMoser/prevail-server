@@ -35,6 +35,7 @@ describe('sendToWatchers function', () => {
 
       // Two watcher sockets on one game; the first one's send throws.
       const broken: GameWatchConnection = {
+        close: vi.fn<(reason: string) => void>(),
         gameId: 'game-1',
         send: () => {
           throw new Error('socket closed');

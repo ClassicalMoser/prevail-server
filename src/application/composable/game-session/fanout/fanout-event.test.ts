@@ -7,6 +7,7 @@ const seat = (
   side: 'white' | 'black',
   messages: GameSessionOutbound[],
 ): GameSeatConnection => ({
+  close: vi.fn<(reason: string) => void>(),
   gameId: 'game-1',
   send: (message): void => {
     messages.push(message);

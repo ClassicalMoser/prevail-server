@@ -93,7 +93,7 @@ describe('createWatchHandlers function', () => {
       useCases as GameSessionUseCasesPort, // only the register use case is called here
     );
 
-    const opened = await handlers.onOpen(context, vi.fn());
+    const opened = await handlers.onOpen(context, vi.fn(), vi.fn());
 
     // The refusal's message becomes the close reason.
     expect(opened).toStrictEqual({

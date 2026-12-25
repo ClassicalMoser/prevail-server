@@ -51,6 +51,7 @@ const gameSessionStore = (
   botTurnGapMs: 0,
   botsByGameId: new Map(),
   connections: new Map(),
+  endedAtByGameId: new Map(),
   enginePorts: idleEnginePorts(),
   // Eviction is recorded, not performed: no engine holds the game.
   forgetEngineGame: vi.fn(),

@@ -1,4 +1,4 @@
-import { hostedBotVsBotGame, watcher } from '@testing';
+import { gameSessionStore, hostedBotVsBotGame, watcher } from '@testing';
 import { registerWatchConnection } from './register-watch-connection';
 import { stepBotVsBotGame } from './step-bot-vs-bot-game';
 import { unregisterWatchConnection } from './unregister-watch-connection';
@@ -42,6 +42,23 @@ describe('unregisterWatchConnection function', () => {
 
       // The idle time starts when the last socket left.
       expect(store.lastActivityByGameId.get(gameId)).toBe(31);
+    },
+  );
+
+  it(
+    'makes no entry for a game that is no longer hosted',
+    { timeout: 5000 },
+    () => {
+      expect.hasAssertions();
+
+      // The game was evicted, and its watcher's socket closes afterwards.
+      const store = gameSessionStore();
+      const { connection } = watcher('gone');
+
+      unregisterWatchConnection(store, connection);
+
+      // Nothing is left behind for a sweep that would never visit it.
+      expect(store.watchers.size).toBe(0);
     },
   );
 });

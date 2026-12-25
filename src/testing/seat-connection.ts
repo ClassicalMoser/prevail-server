@@ -17,6 +17,7 @@ const seatConnection = (input: {
 }): { connection: GameSeatConnection; sent: unknown[] } => {
   const sent: unknown[] = [];
   const connection: GameSeatConnection = {
+    close: vi.fn<(reason: string) => void>(),
     gameId: input.gameId,
     send: (message): void => {
       sent.push(message);

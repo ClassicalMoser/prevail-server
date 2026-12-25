@@ -49,6 +49,8 @@ const watcher = (
 ): { connection: GameWatchConnection; sent: GameWatchOutbound[] } => {
   const sent: GameWatchOutbound[] = [];
   const connection: GameWatchConnection = {
+    // A test of eviction reads the reason the session closed the watcher with.
+    close: vi.fn<(reason: string) => void>(),
     gameId,
     send: (message) => {
       sent.push(message);

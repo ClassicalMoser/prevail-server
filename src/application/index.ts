@@ -1,6 +1,9 @@
 export {
   BOT_SUBJECT,
   createBotVsBotGame,
+  createRoom,
+  joinRoom,
+  registerSeatConnection,
   createGameSessionUseCases,
   createUseCasesRoot,
 } from './use_cases';

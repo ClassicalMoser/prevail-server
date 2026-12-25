@@ -12,7 +12,7 @@ import { requireRegisteredSeat } from '@application/composable/game-session/acce
  *
  * @param store - Live-game memory.
  * @param connection - Seat asking for a resync.
- * @returns An empty success, or a 404, 403, or 400 envelope.
+ * @returns An empty success (also for a room, with nothing sent), or a 404, 403 or 400 envelope.
  */
 const sendGameSnapshot = async (
   store: GameSessionStore,
@@ -22,6 +22,17 @@ const sendGameSnapshot = async (
   const access = requireRegisteredSeat(store, connection);
   if (!access.success) {
     return access;
+  }
+  // A room has no game to send until a second player joins, and the record
+  // is sent, unasked, when one does. A client asks as soon as it connects, so
+  // the request is not a fault: it is answered with nothing, not a refusal
+  // the player would read as their choice being rejected.
+  if (access.data.kind === 'room') {
+    const nothingYet: DataErrorSignature<void> = {
+      data: undefined,
+      success: true,
+    };
+    return nothingYet;
   }
 
   // The load waits on the game queue, as a watcher's resync does, so it cannot

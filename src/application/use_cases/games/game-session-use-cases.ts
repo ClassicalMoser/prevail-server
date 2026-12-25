@@ -7,7 +7,10 @@ import type {
   OwnedArmyStorage,
 } from '@ports';
 import { createBotVsBotGame } from './create-bot-vs-bot-game';
+import { createRoom } from './create-room';
 import { createVsBotGame } from './create-vs-bot-game';
+import { getOpenRooms } from './get-open-rooms';
+import { joinRoom } from './join-room';
 import { DEFAULT_BOT_TURN_GAP_MS } from '@application/composable/game-session/bot/default-bot-turn-gap';
 import { evictIdleSessions } from '@application/composable/game-session/session/evict-idle-sessions';
 import { getGameReplay } from './get-game-replay';
@@ -15,6 +18,7 @@ import { sendGameRecord } from './send-game-record';
 import { sendWatchRecord } from './send-watch-record';
 import { fanoutEvent } from '@application/composable/game-session/fanout/fanout-event';
 import type { GameSessionStore } from '@application/composable/game-session/session/game-session-store';
+import { noteGameEnded } from '@application/composable/game-session/session/note-game-ended';
 import { getSeatSubject } from './get-seat-subject';
 import { registerSeatConnection } from './register-seat-connection';
 import { registerWatchConnection } from './register-watch-connection';
@@ -69,6 +73,7 @@ const createGameSessionUseCases = (
     botTurnGapMs: deps.botTurnGapMs ?? DEFAULT_BOT_TURN_GAP_MS,
     botsByGameId: new Map(),
     connections: new Map(),
+    endedAtByGameId: new Map(),
     enginePorts: deps.enginePorts,
     forgetEngineGame: deps.forgetEngineGame,
     lastActivityByGameId: new Map(),
@@ -84,13 +89,21 @@ const createGameSessionUseCases = (
   return {
     createBotVsBotGame: (subject, body) =>
       createBotVsBotGame(store, subject, body),
+    createRoom: (subject, body) => createRoom(store, subject, body),
     createVsBotGame: (subject, body) => createVsBotGame(store, subject, body),
     evictIdleSessions: () => {
       evictIdleSessions(store);
     },
-    fanoutEvent: (gameId, event) => fanoutEvent(store, gameId, event),
+    fanoutEvent: (gameId, event) => {
+      // The ending is noted before the event goes out, so the game's retention
+      // runs from the moment its winner was named.
+      noteGameEnded(store, gameId, event);
+      fanoutEvent(store, gameId, event);
+    },
     getGameReplay: (subject, gameId) => getGameReplay(store, subject, gameId),
+    getOpenRooms: (subject) => getOpenRooms(store, subject),
     getSeatSubject: (gameId, side) => getSeatSubject(store, gameId, side),
+    joinRoom: (subject, roomId, body) => joinRoom(store, subject, roomId, body),
     registerSeatConnection: (connection) =>
       registerSeatConnection(store, connection),
     registerWatchConnection: (connection) =>

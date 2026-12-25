@@ -6,6 +6,7 @@ import { takeBotTurns } from '@application/composable/game-session/bot/take-bot-
 import { armiesCompositionFailure } from '@application/composable/game-session/create/armies-composition-failure';
 import { armiesPlayabilityFailure } from '@application/composable/game-session/create/armies-playability-failure';
 import { buildNewGame } from '@application/composable/game-session/create/build-new-game';
+import { hostedGameLimitFailure } from '@application/composable/game-session/create/hosted-game-limit-failure';
 import { liveGameLimitFailure } from '@application/composable/game-session/create/live-game-limit-failure';
 import { loadOwnedArmy } from '@application/composable/game-session/create/load-owned-army';
 import { persistNewGame } from '@application/composable/game-session/create/persist-new-game';
@@ -29,7 +30,7 @@ import type { GameSessionStore } from '@application/composable/game-session/sess
  * @param store - Live-game memory.
  * @param subject - Auth subject of the creating player.
  * @param body - Sides and army ids from the create contract.
- * @returns The new game id, or an error envelope (429 at the live-game cap).
+ * @returns The new game id, or an error envelope (429 at the subject's live-game cap, 503 at the server's).
  */
 const createVsBotGame = async (
   store: GameSessionStore,
@@ -42,6 +43,13 @@ const createVsBotGame = async (
   const crowded = liveGameLimitFailure(store, subject);
   if (crowded !== undefined) {
     return crowded;
+  }
+
+  // The server as a whole holds at most MAX_HOSTED_GAMES, so many subjects each
+  // within their own limit cannot exhaust its memory and end the games in play.
+  const full = hostedGameLimitFailure(store);
+  if (full !== undefined) {
+    return full;
   }
 
   // Both armies must already belong to the creating subject.

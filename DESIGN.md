@@ -68,7 +68,24 @@ Identity is the Auth0 `sub`. `AuthPort` verifies the token and exposes it as `Re
 
 A live game is a session: the game in memory, who may connect to it, the sockets connected now, and a queue. Games are not persisted, and a restart drops them. That is a deliberate stage, not an oversight. The engine ports are the ones rules defines, so a durable adapter replaces `createInMemoryEnginePorts` without a new layer.
 
-Until then, memory is bounded three ways. A game with no socket open and no activity for ten minutes is evicted: a sweep runs once a minute, drops the session, and has the engine forget the game, so a later socket for it is answered as not found. One subject may hold five live games at once, and one seat, or one game's watchers, four sockets; past either limit the server answers 429. This is an interim policy. Persistence, resuming a game and time controls will replace it.
+Until then, memory is bounded, since the server runs for weeks at a time. This is an interim policy. Persistence, resuming a game and time controls will replace it.
+
+- **Idle games.** A game with no socket open and no activity for ten minutes is evicted: a sweep runs once a minute, drops the session, and has the engine forget the game, so a later socket for it is answered as not found.
+- **Dead sockets.** A game is kept while a socket is open on it, so every socket is pinged every thirty seconds and dropped when a ping goes unanswered. A connection lost without a close (a laptop lid, a lost network) then reports a close like any other.
+- **Finished games.** A game is evicted thirty minutes after it ends, sockets open or not, so a final board left on screen does not hold it. Any socket still open is closed with 1000 and the reason.
+- **Per subject.** One subject may hold five live games at once, and one seat, or one game's watchers, four sockets; past either limit the server answers 429. A room counts for its creator, and a game between two players for both.
+- **Server-wide.** The server hosts at most five hundred games and rooms together; past that a create is answered 503. The number is a placeholder, not measured against what a game costs.
+- **No entry without a game.** Nothing is recorded under a game id the session does not host: not an activity time, an ended time, a queue, or a socket set. A socket closing after its game was evicted leaves nothing behind.
+
+### Rooms
+
+A room is a live game waiting for its second player. `POST /rooms` hosts one for the creator, who names a mode and one of their armies; the army is checked then, alone. No player names a side: the server picks the creator's at random when the room opens and tells them, and whoever joins gets the other. It is settled then, not at the join, because the creator waits on a seat socket, and a seat socket is for one side; the list of open rooms shows no side, so a player cannot pick theirs by picking a room. The room holds the army's id, not the army, so no hand sits in a waiting room. The creator opens their seat's socket on the room's id at once and is sent nothing while it waits.
+
+A room is open only while that socket is: `GET /rooms/open` lists rooms whose creator is connected, and never the caller's own. `POST /rooms/id/:roomId/join` takes the free seat with the joiner's army. Both armies are read and checked again, each by itself and each failure worded for its own player, so neither learns a card of the other's; a fault in the creator's army closes the room and the joiner is told only that. The game is then saved under the room's id, the room's session record becomes a two-player one, and the creator's waiting socket gets the game record as its first message. From there a game between two players is a game against the bot with no bot: each subject may open their own seat, and a choice reaches the other seat through the same fan-out.
+
+A player has one room at a time; opening another closes the last. A room is evicted thirty seconds after its creator's socket closes, which covers a page reload, and after thirty minutes unjoined even with the socket open, so a forgotten tab does not keep a room listed for someone to join against nobody.
+
+Not yet: resigning, a forfeit when a player leaves, and names. A game whose opponent has gone idles until it is evicted.
 
 ### The stream
 

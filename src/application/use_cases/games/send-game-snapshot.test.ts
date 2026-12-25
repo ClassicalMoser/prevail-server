@@ -6,8 +6,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { enqueue } from '@application/composable/game-session/session/enqueue';
 import {
   blackArmyId,
-  miniArmy,
+  hostedRoom,
   liveGameStore,
+  miniArmy,
   seatConnection,
   whiteArmyId,
 } from '@testing';
@@ -38,6 +39,7 @@ describe('sendGameSnapshot function', () => {
 
       const messages: GameSessionOutbound[] = [];
       const connection = {
+        close: vi.fn<(reason: string) => void>(),
         gameId: created.data,
         send: (message: GameSessionOutbound): void => {
           messages.push(message);
@@ -111,6 +113,23 @@ describe('sendGameSnapshot function', () => {
       await resync;
       // The snapshot, once.
       expect(sent).toMatchObject([{ type: 'gameSnapshot' }]);
+    },
+  );
+
+  it(
+    'sends nothing, and refuses nothing, in a room still waiting for a second player',
+    { timeout: 5000 },
+    async () => {
+      expect.hasAssertions();
+
+      // The creator's socket is registered on a room nobody has joined.
+      const { store, creatorSeat } = await hostedRoom();
+
+      const result = await sendGameSnapshot(store, creatorSeat.connection);
+
+      // There is no game to send yet; the record comes when a player joins.
+      expect(result).toStrictEqual({ data: undefined, success: true });
+      expect(creatorSeat.sent).toStrictEqual([]);
     },
   );
 });
