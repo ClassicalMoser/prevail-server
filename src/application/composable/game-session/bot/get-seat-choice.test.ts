@@ -1,3 +1,4 @@
+import { createBot } from '@classicalmoser/prevail-rules/bot';
 import { createInitialGameState } from '@classicalmoser/prevail-rules/domain';
 import {
   blackMiniStarterArmy,
@@ -17,7 +18,11 @@ describe('getSeatChoice function', () => {
     expect.hasAssertions();
 
     // White owes the opening setup, so white's seat gets a setupUnits choice.
-    const choice = getSeatChoice({ seat: 'white', state: openingState });
+    const choice = getSeatChoice({
+      bot: createBot(),
+      seat: 'white',
+      state: openingState,
+    });
 
     expect(choice).toMatchObject({ choiceType: 'setupUnits', player: 'white' });
   });
@@ -26,8 +31,8 @@ describe('getSeatChoice function', () => {
     expect.hasAssertions();
 
     // Black owes nothing at the opening; asking the bot to play for it is a caller bug and throws.
-    expect(() => getSeatChoice({ seat: 'black', state: openingState })).toThrow(
-      'black was asked for setupUnits, which white owes',
-    );
+    expect(() =>
+      getSeatChoice({ bot: createBot(), seat: 'black', state: openingState }),
+    ).toThrow('black was asked for setupUnits, which white owes');
   });
 });

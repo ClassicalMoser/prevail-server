@@ -11,7 +11,7 @@ The gate: `pnpm validate` clean and `pnpm test` passing.
 3. **`choiceRejected` carries a reason string only** (contracts' `failValidationResultSchema`). The UI has no structured code to branch on.
 4. **Outbound messages are not checked at send time.** Use cases build them and the socket trusts them. An encode-time check would catch a fanout bug earlier. HTTP responses have the same gap.
 5. **The bot's army is the creator's.** Both armies come from the creator's owned list until rules builds a bot army; then the second army id leaves the create contract. Likewise the bootstrap of a vs-bot game should become a rules call when rules offers one.
-6. **No difficulty or temperament** on the create contracts. `getSeatChoice` plays `defaultBotTemperament`.
+6. **No difficulty** on the create contracts. Rules has one bot, deterministic and without a temperament; each bot seat keeps its own for the game (`botForSeat`).
 7. **Only the creator may watch** a bot-vs-bot game. Spectators wait on games that are not one person's.
 8. **The bot subject cannot connect in production.** Registering a bot seat is test-only; a spectator or debug seat would make it meaningful.
 9. **`access_token` query parameter** carries the bearer for browsers. It leaks into logs more easily than a header. Revisit with a short-lived token, a cookie, or `Sec-WebSocket-Protocol`.

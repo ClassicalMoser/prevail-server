@@ -2,6 +2,8 @@ import type {
   EnginePorts,
   createGameRunner,
 } from '@classicalmoser/prevail-rules/application';
+import type { Bot } from '@classicalmoser/prevail-rules/bot';
+import type { PlayerSide } from '@classicalmoser/prevail-rules/domain';
 import type {
   GameSeatConnection,
   GameWatchConnection,
@@ -25,6 +27,12 @@ interface GameSessionStore {
   connections: Map<string, Set<GameSeatConnection>>;
   /** Sockets watching a bot-vs-bot game. They get authoritative messages. */
   watchers: Map<string, Set<GameWatchConnection>>;
+  /**
+   * The rules bot playing each bot seat of each game. A bot keeps the Move
+   * order it planned between the choices that carry it out, so each seat
+   * keeps one bot for the whole game; `botForSeat` makes it on first use.
+   */
+  botsByGameId: Map<string, Partial<Record<PlayerSide, Bot>>>;
   /** The tail of each game's job chain; `enqueue` appends to it so one game's jobs never overlap. */
   submitQueues: Map<string, Promise<unknown>>;
   /** The rules engine's runner: the only judge of a choice and the only thing that applies effects. */

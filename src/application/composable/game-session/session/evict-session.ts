@@ -5,7 +5,7 @@ import type { GameSessionStore } from './game-session-store';
  *
  * Called by `evictIdleSessions` once a game has had no socket and no activity
  * for the idle limit. Everything the store holds for the game goes: who may
- * open it (meta), its socket sets, its queue and its activity time. The
+ * open it (meta), its socket sets, its bots, its queue and its activity time. The
  * engine forgets the game, its event streams and its round snapshots. A later
  * socket or request for the game is answered as not found.
  *
@@ -19,6 +19,8 @@ const evictSession = (store: GameSessionStore, gameId: string): void => {
   // entries fan-out created.
   store.connections.delete(gameId);
   store.watchers.delete(gameId);
+  // A bot plays one side of one game, so the game's bots go with it.
+  store.botsByGameId.delete(gameId);
   store.submitQueues.delete(gameId);
   store.lastActivityByGameId.delete(gameId);
   // Games are not persisted, so this is the end of the game's state.

@@ -1,3 +1,4 @@
+import { createBot } from '@classicalmoser/prevail-rules/bot';
 import { createInitialGameState } from '@classicalmoser/prevail-rules/domain';
 import {
   blackMiniStarterArmy,
@@ -24,6 +25,7 @@ describe('trySeatChoice function', () => {
       const logger = recordingLogger();
       // Black owes nothing at the opening, so the rules bot throws.
       const choice = trySeatChoice({
+        bot: createBot(),
         gameId: 'game-1',
         logger,
         seat: 'black',
@@ -44,6 +46,7 @@ describe('trySeatChoice function', () => {
       // Black owes nothing at the opening, so the rules bot throws.
       const logger = recordingLogger();
       trySeatChoice({
+        bot: createBot(),
         gameId: 'game-1',
         logger,
         seat: 'black',

@@ -41,4 +41,5 @@ export {
   certificationStatus,
   commandCardNamingUnits,
   otherValidCommandCard,
+  traitCommandCardWithUnitRoundEffect,
 } from './card-fixtures';

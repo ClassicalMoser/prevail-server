@@ -49,6 +49,7 @@ const gameSessionStore = (
 ): GameSessionStore => ({
   // No pause between bot turns, so tests do not wait on a timer.
   botTurnGapMs: 0,
+  botsByGameId: new Map(),
   connections: new Map(),
   enginePorts: idleEnginePorts(),
   // Eviction is recorded, not performed: no engine holds the game.

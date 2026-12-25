@@ -120,6 +120,8 @@ Reads go through the rules runner too. A socket's snapshot is `requestGameStateS
 
 The bot's decisions come from `prevail-rules/bot`. `getSeatChoice` is the one place the server calls it. It hands the bot the seat's projected view, not the authoritative game, so the bot sees what a human in that seat would. The server asks the bot only for a seat that owes a choice (`findOwingSeats`), because the rules bot throws for a seat that does not.
 
+A rules bot plays one side of one game: it keeps the Move order it planned between the choices that carry it out. So each bot seat of a live game has one bot, made on first use and kept in the store (`botForSeat`), and eviction drops it with the game. The bot draws no randomness of its own; the only dice in a game are the engine's.
+
 In a human-vs-bot game the bot plays as soon as it owes, after the game is created and after each of the human's choices (`takeBotTurns`). In a bot-vs-bot game it plays only when the watcher steps.
 
 A bot choice the rules refuse is a bug, in rules or in this server, not a normal refusal. `trySeatChoice` logs the throw and answers `undefined`. A human-vs-bot game then stops the bot without failing the human's request; a bot-vs-bot game is marked `stuck`, and later steps answer 409.

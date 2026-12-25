@@ -9,6 +9,7 @@ import { loadAuthoritativeState } from '../session/load-authoritative-state';
 import { otherSide } from '../session/other-side';
 import { findOwingSeats } from './find-owing-seats';
 import { MAX_BOT_PASSES } from './max-bot-passes';
+import { botForSeat } from './bot-for-seat';
 import { trySeatChoice } from './try-seat-choice';
 
 /**
@@ -89,8 +90,10 @@ const takeBotTurns = async (
       return;
     } else {
       // The rules bot throwing is a bug, not a refusal: stop the bot and leave the
-      // human's request successful.
+      // human's request successful. The bot seat keeps one bot all game, so a
+      // Move order it planned is carried out as planned.
       const choice = trySeatChoice({
+        bot: botForSeat(store, gameId, botSide),
         gameId,
         logger: store.logger,
         seat: botSide,

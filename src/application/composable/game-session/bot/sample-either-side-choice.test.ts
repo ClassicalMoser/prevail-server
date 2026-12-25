@@ -1,3 +1,4 @@
+import { createBot } from '@classicalmoser/prevail-rules/bot';
 import assert from 'node:assert/strict';
 import {
   createInitialGameState,
@@ -30,6 +31,7 @@ describe('sampleEitherSideChoice function', () => {
       assert.ok(options !== null);
 
       const choice = sampleEitherSideChoice({
+        botFor: () => createBot(),
         gameId: 'game-1',
         logger: recordingLogger(),
         options,
@@ -58,6 +60,7 @@ describe('sampleEitherSideChoice function', () => {
       };
 
       const choice = sampleEitherSideChoice({
+        botFor: () => createBot(),
         gameId: 'game-1',
         logger: recordingLogger(),
         options: allDown,

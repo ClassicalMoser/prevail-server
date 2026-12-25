@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createBot } from '@classicalmoser/prevail-rules/bot';
 import {
   applyEvent,
   createInitialGameState,
@@ -28,11 +29,11 @@ const openingState = createInitialGameState({
  */
 const effectPendingState = (): AuthoritativeGameState => {
   const afterWhite = applyEvent(
-    getSeatChoice({ seat: 'white', state: openingState }),
+    getSeatChoice({ bot: createBot(), seat: 'white', state: openingState }),
     openingState,
   );
   const afterBlack = applyEvent(
-    getSeatChoice({ seat: 'black', state: afterWhite }),
+    getSeatChoice({ bot: createBot(), seat: 'black', state: afterWhite }),
     afterWhite,
   );
   assert.ok(afterBlack.visibility === 'authoritative');

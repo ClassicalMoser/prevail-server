@@ -1,19 +1,24 @@
+import type { Bot } from '@classicalmoser/prevail-rules/bot';
 import type {
   AuthoritativeGameState,
   LegalPlayerChoiceOptions,
   PlayerChoiceEvent,
-  RandomSource,
+  PlayerSide,
 } from '@classicalmoser/prevail-rules/domain';
 import type { LoggerPort } from '@ports';
 import { findOwingSeats } from './find-owing-seats';
 import { trySeatChoice } from './try-seat-choice';
 
-/** What `sampleEitherSideChoice` needs: the options that say who owes, and the state. */
+/** What `sampleEitherSideChoice` needs: the options that say who owes, the state, and each seat's bot. */
 interface SampleEitherSideChoiceInput {
   /** Legal options for the authoritative state; they say who owes. */
   options: LegalPlayerChoiceOptions;
   state: AuthoritativeGameState;
-  random?: RandomSource;
+  /**
+   * The bot that plays a seat. Only the seat that owes is known here, and
+   * each seat keeps its own bot all game (`botForSeat`).
+   */
+  botFor: (seat: PlayerSide) => Bot;
   /** The game stepped, so a logged bot throw says which game it hit. */
   gameId: string;
   /** Where a rules bot throw is reported. */
@@ -26,7 +31,7 @@ interface SampleEitherSideChoiceInput {
  * White goes first when both still owe a card, so the opening choose-card
  * prompt plays white on the first step and black on the next.
  *
- * @param input - Legal options, authoritative state, and an optional random source.
+ * @param input - Legal options, authoritative state, and each seat's bot.
  * @returns One player-choice event, or undefined when no seat owes one or the bot threw.
  */
 const sampleEitherSideChoice = (
@@ -38,10 +43,11 @@ const sampleEitherSideChoice = (
   if (seat === undefined) {
     return undefined;
   }
+  // The owing seat's own bot, so a Move order it planned is carried out as planned.
   const choice = trySeatChoice({
+    bot: input.botFor(seat),
     gameId: input.gameId,
     logger: input.logger,
-    random: input.random,
     seat,
     state: input.state,
   });

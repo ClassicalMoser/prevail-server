@@ -19,7 +19,7 @@ interface TrySeatChoiceInput extends GetSeatChoiceInput {
  * logged here, and the caller stops the bot instead of failing the human's
  * request or the step that asked.
  *
- * @param input - Authoritative state, the owing seat, and an optional random source.
+ * @param input - Authoritative state, the owing seat, and that seat's bot.
  * @returns The bot's choice, or undefined when the rules bot threw.
  */
 const trySeatChoice = (

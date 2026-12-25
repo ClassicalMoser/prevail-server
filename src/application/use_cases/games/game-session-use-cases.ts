@@ -67,6 +67,7 @@ const createGameSessionUseCases = (
   // restart drops them.
   const store: GameSessionStore = {
     botTurnGapMs: deps.botTurnGapMs ?? DEFAULT_BOT_TURN_GAP_MS,
+    botsByGameId: new Map(),
     connections: new Map(),
     enginePorts: deps.enginePorts,
     forgetEngineGame: deps.forgetEngineGame,

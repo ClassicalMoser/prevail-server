@@ -34,6 +34,7 @@ const liveGameStore = (
   });
   const store: GameSessionStore = {
     botTurnGapMs: options.botTurnGapMs ?? 0,
+    botsByGameId: new Map(),
     connections: new Map(),
     enginePorts,
     // Eviction drops the game from these same in-memory engine ports.

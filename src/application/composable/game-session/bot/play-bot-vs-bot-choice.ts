@@ -1,5 +1,6 @@
 import { getLegalPlayerChoiceOptions } from '@classicalmoser/prevail-rules/domain';
 import type { GameSessionStore } from '../session/game-session-store';
+import { botForSeat } from './bot-for-seat';
 import { drainToPlayerChoice } from './drain-to-player-choice';
 import { sampleEitherSideChoice } from './sample-either-side-choice';
 
@@ -48,12 +49,14 @@ const playBotVsBotChoice = async (
   }
 
   // Options from the authoritative state name which seat owes, so the bot plays
-  // for whichever side the prompt belongs to.
+  // for whichever side the prompt belongs to. Each side keeps its own bot all
+  // game, so a Move order it planned is carried out as planned.
   const options = getLegalPlayerChoiceOptions(opened.game.gameState);
   const choice =
     options === null
       ? undefined
       : sampleEitherSideChoice({
+          botFor: (seat) => botForSeat(store, gameId, seat),
           gameId,
           logger: store.logger,
           options,
