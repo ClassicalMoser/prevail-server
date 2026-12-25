@@ -85,8 +85,19 @@ Optional:
 | -------------------------- | -------------------------------------------------------------- |
 | `CLIENT_ORIGINS`           | Comma-separated CORS origins (localhost + production defaults) |
 | `CARD_RENDERER_ASSETS_DIR` | Typst assets directory (defaults to `./card-renderer`)         |
+| `TRUST_PROXY`              | `true` behind a load balancer; defaults to `false`             |
+| `HOST` / `PORT`            | Listen address (defaults `127.0.0.1` / `3000`)                 |
 
 Use a `.env` file with `node --env-file=.env` (see `pnpm start` / `pnpm dev`).
+
+## Deployment
+
+The server ships as the [`Dockerfile`](./Dockerfile): the built bundle, production dependencies, and the Typst binary that draws cards. [`.do/app.yaml`](./.do/app.yaml) is the DigitalOcean App Platform spec for `api.prevailgame.com`.
+
+- **One instance only.** Live games are held in memory, so a second instance would split a game's seats and watchers.
+- **`TRUST_PROXY=true`** (set by the image) makes the rate limit key on the forwarded client address. Without it every client behind the load balancer shares one allowance.
+- **Secrets** (`DB_CONNECTION_STRING`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`) are set in the platform, never in the image.
+- **Before the first build,** `prevail-contracts` and `classicalmoser-oxlint-config` must be on npm; `link:` dependencies do not resolve inside a build.
 
 ## Documentation
 

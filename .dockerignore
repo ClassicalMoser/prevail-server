@@ -1,0 +1,10 @@
+.env
+.git
+.github
+node_modules
+dist
+coverage
+db
+scripts
+static
+*.md

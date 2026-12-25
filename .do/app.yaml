@@ -1,0 +1,43 @@
+# DigitalOcean App Platform spec for api.prevailgame.com.
+# Create with `doctl apps create --spec .do/app.yaml`; update with `doctl apps update <id> --spec ...`.
+name: prevail-api
+region: nyc
+services:
+  - name: api
+    github:
+      repo: ClassicalMoser/prevail-server
+      branch: main
+      deploy_on_push: true
+    dockerfile_path: Dockerfile
+    http_port: 8080
+    # Live games live in this process's memory: more than one instance would
+    # split a game's seats and watchers across processes that cannot see each other.
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-1gb
+    routes:
+      - path: /
+    envs:
+      - {
+          key: CLIENT_ORIGINS,
+          value: 'https://app.prevailgame.com',
+          scope: RUN_TIME,
+        }
+      - {
+          key: ALLOWED_MEDIA_ORIGIN,
+          value: 'https://assets.prevailgame.com',
+          scope: RUN_TIME,
+        }
+      - { key: AUTH0_DOMAIN, value: 'REPLACE', scope: RUN_TIME }
+      - {
+          key: AUTH0_AUDIENCE,
+          value: 'https://api.prevailgame.com/',
+          scope: RUN_TIME,
+        }
+      - { key: R2_S3_ENDPOINT, value: 'REPLACE', scope: RUN_TIME }
+      - { key: R2_BUCKET, value: 'REPLACE', scope: RUN_TIME }
+      - { key: DB_CONNECTION_STRING, type: SECRET, scope: RUN_TIME }
+      - { key: R2_ACCESS_KEY_ID, type: SECRET, scope: RUN_TIME }
+      - { key: R2_SECRET_ACCESS_KEY, type: SECRET, scope: RUN_TIME }
+domains:
+  - domain: api.prevailgame.com
+    type: PRIMARY
