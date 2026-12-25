@@ -28,7 +28,7 @@
     "postgres": "^3.4.9"
   },
   "devDependencies": {
-    "@classicalmoser/oxlint-config": "link:../../classicalmoser-oxlint-config",
+    "@classicalmoser/oxlint-config": "^0.0.1",
     "@types/node": "^25.9.1",
     "@types/ws": "^8.18.1",
     "@vitest/coverage-v8": "4.1.9",

@@ -37,8 +37,8 @@ importers:
         version: 3.4.9
     devDependencies:
       '@classicalmoser/oxlint-config':
-        specifier: link:../../classicalmoser-oxlint-config
-        version: link:../../classicalmoser-oxlint-config
+        specifier: ^0.0.1
+        version: 0.0.1(eslint-plugin-command@4.0.0(@typescript-eslint/typescript-estree@8.61.1(typescript@6.0.3))(@typescript-eslint/utils@8.61.1(eslint@10.5.0)(typescript@6.0.3))(eslint@10.5.0))(eslint-plugin-import-boundaries@0.8.3(eslint@10.5.0))(eslint-plugin-jsonc@3.4.2(eslint@10.5.0))(eslint-plugin-regexp@3.3.1(eslint@10.5.0))(oxlint@1.86.0)
       '@types/node':
         specifier: ^25.9.1
         version: 25.9.3
@@ -237,6 +237,21 @@ packages:
   '@bcoe/v8-coverage@1.0.2':
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
     engines: {node: '>=18'}
+
+  '@classicalmoser/oxlint-config@0.0.1':
+    resolution: {integrity: sha512-rk0oaxKkYsaYh2z6sfXlj6YuV9yRRmM1EuBGek7X+vGbqykkRfsmeBF6UwQegKsjDM78BgKybnnwqV5ZxK0Yfg==}
+    peerDependencies:
+      eslint-plugin-command: '>=4.0.0'
+      eslint-plugin-import-boundaries: '>=0.8.3'
+      eslint-plugin-jsonc: '>=3.4.2'
+      eslint-plugin-regexp: '>=3.3.1'
+      eslint-plugin-solid: '>=0.18.0'
+      oxlint: '>=1.86.0'
+    peerDependenciesMeta:
+      eslint-plugin-import-boundaries:
+        optional: true
+      eslint-plugin-solid:
+        optional: true
 
   '@classicalmoser/prevail-contracts@0.0.1':
     resolution: {integrity: sha512-Dmwd2lkd5of0hPhMZH9MB2W2goJPbbqeiTgBOTInr1Dknu7FztSo67c0ftSPHWyIoWbY/L/Sp5bPSPV3evIjQw==}
@@ -2409,6 +2424,15 @@ snapshots:
       '@babel/helper-validator-identifier': 8.0.2
 
   '@bcoe/v8-coverage@1.0.2': {}
+
+  '@classicalmoser/oxlint-config@0.0.1(eslint-plugin-command@4.0.0(@typescript-eslint/typescript-estree@8.61.1(typescript@6.0.3))(@typescript-eslint/utils@8.61.1(eslint@10.5.0)(typescript@6.0.3))(eslint@10.5.0))(eslint-plugin-import-boundaries@0.8.3(eslint@10.5.0))(eslint-plugin-jsonc@3.4.2(eslint@10.5.0))(eslint-plugin-regexp@3.3.1(eslint@10.5.0))(oxlint@1.86.0)':
+    dependencies:
+      eslint-plugin-command: 4.0.0(@typescript-eslint/typescript-estree@8.61.1(typescript@6.0.3))(@typescript-eslint/utils@8.61.1(eslint@10.5.0)(typescript@6.0.3))(eslint@10.5.0)
+      eslint-plugin-jsonc: 3.4.2(eslint@10.5.0)
+      eslint-plugin-regexp: 3.3.1(eslint@10.5.0)
+      oxlint: 1.86.0
+    optionalDependencies:
+      eslint-plugin-import-boundaries: 0.8.3(eslint@10.5.0)
 
   '@classicalmoser/prevail-contracts@0.0.1(@classicalmoser/prevail-rules@0.0.1)':
     dependencies:
