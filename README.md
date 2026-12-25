@@ -97,7 +97,7 @@ The server ships as the [`Dockerfile`](./Dockerfile): the built bundle, producti
 - **One instance only.** Live games are held in memory, so a second instance would split a game's seats and watchers.
 - **`TRUST_PROXY=true`** (set by the image) makes the rate limit key on the forwarded client address. Without it every client behind the load balancer shares one allowance.
 - **Secrets** (`DB_CONNECTION_STRING`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`) are set in the platform, never in the image.
-- **Before the first build,** `prevail-contracts` and `classicalmoser-oxlint-config` must be on npm; `link:` dependencies do not resolve inside a build.
+- **Before the first build,** every dependency must resolve from npm; a `link:` dependency does not resolve inside a build.
 
 ## Documentation
 

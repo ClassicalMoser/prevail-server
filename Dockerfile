@@ -3,8 +3,8 @@
 # one instance of it.
 #
 # Every dependency must resolve from npm: @classicalmoser/prevail-rules and
-# -contracts, and the dev-only classicalmoser-oxlint-config. A `link:` sibling
-# does not exist inside a build, so `pnpm install` fails until each is published.
+# -contracts, and the dev-only @classicalmoser/oxlint-config. A `link:` sibling
+# does not exist inside a build, so none may be one.
 
 ARG NODE_VERSION=26
 
@@ -21,13 +21,14 @@ RUN pnpm prune --prod
 
 FROM node:${NODE_VERSION}-slim AS typst
 ARG TYPST_VERSION=0.15.0
-ARG TARGETARCH
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl xz-utils \
   && rm -rf /var/lib/apt/lists/*
-RUN case "${TARGETARCH}" in \
-    amd64) triple=x86_64-unknown-linux-musl ;; \
-    arm64) triple=aarch64-unknown-linux-musl ;; \
-    *) echo "unsupported arch ${TARGETARCH}" >&2; exit 1 ;; \
+# The machine's own architecture, not BuildKit's TARGETARCH: App Platform builds
+# with kaniko, which leaves that variable empty.
+RUN case "$(uname -m)" in \
+    x86_64) triple=x86_64-unknown-linux-musl ;; \
+    aarch64) triple=aarch64-unknown-linux-musl ;; \
+    *) echo "unsupported arch $(uname -m)" >&2; exit 1 ;; \
   esac \
   && curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-${triple}.tar.xz" \
     | tar -xJ --strip-components=1 -C /usr/local/bin "typst-${triple}/typst"
