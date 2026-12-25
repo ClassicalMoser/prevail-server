@@ -3,13 +3,10 @@ import type { CommandCard } from '@classicalmoser/prevail-rules/domain';
 import type { UnitIdToNameMap } from './unit-id-to-name-map';
 import { getCommandCardUnitIds } from './get-command-card-unit-ids';
 import { replaceCommandCardUnitIdsWithNames } from './replace-command-card-unit-ids-with-names';
-import { tempCommandCards } from '@testing';
-
-const commandCardNamed = (name: string): CommandCard => {
-  const card = tempCommandCards.find((candidate) => candidate.name === name);
-  assert.ok(card !== undefined);
-  return card;
-};
+import {
+  commandCardNamingUnits,
+  traitCommandCardWithUnitRoundEffect,
+} from '@testing';
 
 const namesFor = (card: CommandCard): UnitIdToNameMap => {
   const unitIds = getCommandCardUnitIds(card);
@@ -27,7 +24,7 @@ describe('replaceCommandCardUnitIdsWithNames function', () => {
       expect.hasAssertions();
 
       // A card that restricts and supports by unit type, so both places hold unit ids.
-      const card = commandCardNamed('Fearless Velites');
+      const card = commandCardNamingUnits;
       assert.ok(card.command.restrictions.restrictionType === 'unitType');
       assert.ok(card.unitSupport.supportType === 'unitType');
       // Placeholder names stand in for storage; only that an id becomes its name matters here.
@@ -50,7 +47,7 @@ describe('replaceCommandCardUnitIdsWithNames function', () => {
     expect.hasAssertions();
 
     // A trait-restricted card has no unit ids in its restriction, so printing must leave it as it is.
-    const card = commandCardNamed('Brace');
+    const card = traitCommandCardWithUnitRoundEffect;
     const printed = replaceCommandCardUnitIdsWithNames(card, namesFor(card));
 
     expect(printed.command.restrictions).toStrictEqual(

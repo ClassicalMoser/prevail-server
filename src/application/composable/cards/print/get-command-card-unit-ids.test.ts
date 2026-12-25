@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict';
-import type { CommandCard } from '@classicalmoser/prevail-rules/domain';
 import { getCommandCardUnitIds } from './get-command-card-unit-ids';
-import { tempCommandCards } from '@testing';
-
-const commandCardNamed = (name: string): CommandCard => {
-  const card = tempCommandCards.find((candidate) => candidate.name === name);
-  assert.ok(card !== undefined);
-  return card;
-};
+import {
+  commandCardNamingUnits,
+  traitCommandCardWithUnitRoundEffect,
+} from '@testing';
 
 describe('getCommandCardUnitIds function', () => {
   it(
@@ -17,7 +13,7 @@ describe('getCommandCardUnitIds function', () => {
       expect.hasAssertions();
 
       // A command card that restricts and supports by unit type.
-      const card = commandCardNamed('Fearless Velites');
+      const card = commandCardNamingUnits;
       assert.ok(card.unitSupport.supportType === 'unitType');
       const supportedUnitTypeId = card.unitSupport.unitTypeId;
 
@@ -35,7 +31,7 @@ describe('getCommandCardUnitIds function', () => {
       expect.hasAssertions();
 
       // A card restricted by trait (no unit ids) whose round effect is restricted by unit type.
-      const card = commandCardNamed('Brace');
+      const card = traitCommandCardWithUnitRoundEffect;
       assert.ok(card.command.restrictions.restrictionType === 'trait');
       const roundRestrictions = card.roundEffect.restrictions;
       assert.ok(roundRestrictions.restrictionType === 'unitType');

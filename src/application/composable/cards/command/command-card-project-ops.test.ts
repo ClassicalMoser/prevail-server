@@ -8,12 +8,11 @@ import type {
 import type { UnitIdToNameMap } from '../print/unit-id-to-name-map';
 import { getCommandCardUnitIds } from '../print/get-command-card-unit-ids';
 import { commandCardProjectOps } from './command-card-project-ops';
-import { tempCommandCards } from '@testing';
+import { commandCardNamingUnits } from '@testing';
 
-const card = tempCommandCards.find(
-  (candidate) => candidate.name === 'Fearless Velites',
-);
-assert.ok(card !== undefined);
+// A card whose command is restricted to unit types, so printing has ids to
+// swap for names.
+const card = commandCardNamingUnits;
 
 const placeholderUnitIdToNameMap = (unitIds: string[]): UnitIdToNameMap =>
   new Map(unitIds.map((id) => [id, `NAME_${id.slice(0, 5)}...`]));
