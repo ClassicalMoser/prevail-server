@@ -15,11 +15,11 @@ importers:
         specifier: ^3.1075.0
         version: 3.1075.0
       '@classicalmoser/prevail-contracts':
-        specifier: link:../prevail-contracts
-        version: link:../prevail-contracts
+        specifier: ^0.0.1
+        version: 0.0.1(@classicalmoser/prevail-rules@0.0.1)
       '@classicalmoser/prevail-rules':
-        specifier: link:../prevail-rules
-        version: link:../prevail-rules
+        specifier: ^0.0.1
+        version: 0.0.1
       '@fastify/cors':
         specifier: ^11.2.0
         version: 11.2.0
@@ -36,6 +36,9 @@ importers:
         specifier: ^3.4.9
         version: 3.4.9
     devDependencies:
+      '@classicalmoser/oxlint-config':
+        specifier: link:../../classicalmoser-oxlint-config
+        version: link:../../classicalmoser-oxlint-config
       '@types/node':
         specifier: ^25.9.1
         version: 25.9.3
@@ -45,9 +48,6 @@ importers:
       '@vitest/coverage-v8':
         specifier: 4.1.9
         version: 4.1.9(vitest@4.1.9)
-      classicalmoser-oxlint-config:
-        specifier: link:../../classicalmoser-oxlint-config
-        version: link:../../classicalmoser-oxlint-config
       eslint-plugin-command:
         specifier: ^4.0.0
         version: 4.0.0(@typescript-eslint/typescript-estree@8.61.1(typescript@6.0.3))(@typescript-eslint/utils@8.61.1(eslint@10.5.0)(typescript@6.0.3))(eslint@10.5.0)
@@ -237,6 +237,14 @@ packages:
   '@bcoe/v8-coverage@1.0.2':
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
     engines: {node: '>=18'}
+
+  '@classicalmoser/prevail-contracts@0.0.1':
+    resolution: {integrity: sha512-Dmwd2lkd5of0hPhMZH9MB2W2goJPbbqeiTgBOTInr1Dknu7FztSo67c0ftSPHWyIoWbY/L/Sp5bPSPV3evIjQw==}
+    peerDependencies:
+      '@classicalmoser/prevail-rules': 0.0.1
+
+  '@classicalmoser/prevail-rules@0.0.1':
+    resolution: {integrity: sha512-uMNfeQzuaCKu/4IjqRvSYMtRBePepFVtnrmxolzkmcOVGcxHQZUVuewv626dPxvdFxw0Ny/ragvZAm1y72/zhg==}
 
   '@emnapi/core@1.10.0':
     resolution: {integrity: sha512-yq6OkJ4p82CAfPl0u9mQebQHKPJkY7WrIuk205cTYnYe+k2Z8YBh11FrbRG/H6ihirqcacOgl2BIO8oyMQLeXw==}
@@ -976,6 +984,9 @@ packages:
   '@smithy/core@3.26.0':
     resolution: {integrity: sha512-mLUktFAn+Pa2agl1J7VgtYNFWCX8/b4GMJSK1hCu4YCvtBfM6F8Os3EP4ry+DFFlXOf3wyvlgXhuUdFoy52D3g==}
     engines: {node: '>=18.0.0'}
+    deprecated: |-
+      Deprecated due to a bug in custom logger data redaction. Upgrade to the latest version. If you used a custom logger with this
+        version, review your logs and rotate any credentials or other secrets. See https://github.com/aws/aws-sdk-js-v3/issues/8393.
 
   '@smithy/credential-provider-imds@4.4.2':
     resolution: {integrity: sha512-18UMDMyrAbDcpmL1gLUA7ww0fRTcdCrSjSJOi2Sbld+tVjwD/pW+OAwjlScFLR7vvBnhZrIPQ7kVuTf1mnJLug==}
@@ -1237,6 +1248,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -2116,6 +2128,9 @@ packages:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
     engines: {node: '>=10'}
 
+  zod@4.6.5:
+    resolution: {integrity: sha512-v5l/aFXZQeai4awLbOpSoHecE9UiMrnfx75tEXLjNonXVARxQ5mOeipTjROUchszUNCqnE+hqAMujRsRHsut2Q==}
+
 snapshots:
 
   '@auth0/auth0-api-js@1.6.1':
@@ -2394,6 +2409,15 @@ snapshots:
       '@babel/helper-validator-identifier': 8.0.2
 
   '@bcoe/v8-coverage@1.0.2': {}
+
+  '@classicalmoser/prevail-contracts@0.0.1(@classicalmoser/prevail-rules@0.0.1)':
+    dependencies:
+      '@classicalmoser/prevail-rules': 0.0.1
+      zod: 4.6.5
+
+  '@classicalmoser/prevail-rules@0.0.1':
+    dependencies:
+      zod: 4.6.5
 
   '@emnapi/core@1.10.0':
     dependencies:
@@ -3978,3 +4002,5 @@ snapshots:
   yaml@2.9.0: {}
 
   yocto-queue@0.1.0: {}
+
+  zod@4.6.5: {}

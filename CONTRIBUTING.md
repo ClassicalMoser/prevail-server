@@ -14,7 +14,7 @@ pnpm validate
 pnpm check:commentary
 ```
 
-Lint is Oxlint. The config is [`oxlint.config.ts`](./oxlint.config.ts), built from `classicalmoser-oxlint-config`, with import boundaries from [`boundaries.ts`](./boundaries.ts) and kebab-case filenames. Format is Oxfmt. In an editor that type-checks as you type and applies fixes on save, a lot of this happens before you notice it. Agents and other setups do not share those defaults. Run `pnpm validate` yourself.
+Lint is Oxlint. The config is [`oxlint.config.ts`](./oxlint.config.ts), built from `@classicalmoser/oxlint-config`, with import boundaries from [`boundaries.ts`](./boundaries.ts) and kebab-case filenames. Format is Oxfmt. In an editor that type-checks as you type and applies fixes on save, a lot of this happens before you notice it. Agents and other setups do not share those defaults. Run `pnpm validate` yourself.
 
 `pnpm validate` is lint (warnings fail it), a format check, and typecheck (the source and `scripts/`). It changes no file. Run it often, and before a commit; CI (`.github/workflows/ci.yaml`) runs it and `pnpm test` on every push to `main`.
 

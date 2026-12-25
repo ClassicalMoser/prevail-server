@@ -2,3 +2,5 @@ allowBuilds:
   esbuild: false
 minimumReleaseAgeExclude:
   - eslint-plugin-import-boundaries@0.8.3
+  - '@classicalmoser/prevail-rules@0.0.1'
+  - '@classicalmoser/prevail-contracts@0.0.1'

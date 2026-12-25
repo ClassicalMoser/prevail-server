@@ -19,8 +19,8 @@
   "dependencies": {
     "@auth0/auth0-api-js": "^1.6.1",
     "@aws-sdk/client-s3": "^3.1075.0",
-    "@classicalmoser/prevail-contracts": "link:../prevail-contracts",
-    "@classicalmoser/prevail-rules": "link:../prevail-rules",
+    "@classicalmoser/prevail-contracts": "^0.0.1",
+    "@classicalmoser/prevail-rules": "^0.0.1",
     "@fastify/cors": "^11.2.0",
     "@fastify/rate-limit": "^11.2.2",
     "@fastify/websocket": "^11.3.0",
@@ -28,10 +28,10 @@
     "postgres": "^3.4.9"
   },
   "devDependencies": {
+    "@classicalmoser/oxlint-config": "link:../../classicalmoser-oxlint-config",
     "@types/node": "^25.9.1",
     "@types/ws": "^8.18.1",
     "@vitest/coverage-v8": "4.1.9",
-    "classicalmoser-oxlint-config": "link:../../classicalmoser-oxlint-config",
     "eslint-plugin-command": "^4.0.0",
     "eslint-plugin-import-boundaries": "^0.8.3",
     "eslint-plugin-jsonc": "^3.4.2",
