@@ -33,6 +33,7 @@ import { createLoggerOptions } from './logger-options';
 import { createRateLimitOptions } from './rate-limit-options';
 import { readAllowedMediaOrigin } from './read-allowed-media-origin';
 import { readClientOrigins } from './read-client-origins';
+import { readTrustProxy } from './read-trust-proxy';
 import { requireEnv } from './require-env';
 import { resolveCardRendererAssetsDir } from './resolve-card-renderer-assets-dir';
 import { SESSION_SWEEP_INTERVAL_MS } from './session-sweep-interval';
@@ -255,7 +256,13 @@ const createApp = async (env: AppEnv): Promise<FastifyApp> => {
   // TODO(wrong): the instance is no longer built at import, and configureApp
   // is now mountApp, called below; each createApp call builds its own.
   /** Process-wide Fastify instance; configured by {@link configureApp}. */
-  const app = FastifyInstance({ logger: createLoggerOptions() });
+  // Read first, so a bad TRUST_PROXY stops startup by name before any adapter.
+  const app = FastifyInstance({
+    logger: createLoggerOptions(),
+    // Behind the platform's load balancer the rate limit must key on the
+    // forwarded client address, not the balancer's.
+    trustProxy: readTrustProxy(env),
+  });
 
   const logger = toLoggerPort(app);
 
