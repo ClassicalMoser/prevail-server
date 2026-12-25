@@ -83,26 +83,29 @@ const commandSet = (perInitiative: number): CommandCard[] =>
  * Mini-mode-legal army.
  *
  * Setup and snapshot tests need reserved units and a full command-card set.
+ * Four units of Morale 5 make the total of exactly 20 a mini army requires.
  * Create-only tests use {@link army}.
  */
 const miniArmy = (id: string): Army => ({
   commandCards: commandSet(2),
   id,
   name: 'Test Army',
-  units: [{ count: 4, unitType: unitType({ cost: 10, morale: 3 }) }],
+  units: [{ count: 4, unitType: unitType({ cost: 10, morale: 5 }) }],
 });
 
 /**
  * Standard-mode-legal army.
  *
- * Three cards per initiative and enough morale for the standard floor.
+ * Three cards per initiative and a total Morale of exactly 32, which the
+ * rules require of a standard army: no unit may carry more than 5, and eight
+ * is the most of a unit this fixture's limit allows, so eight of Morale 4.
  * Cost stays under the standard cap.
  */
 const standardArmy = (id: string): Army => ({
   commandCards: commandSet(3),
   id,
   name: 'Test Army',
-  units: [{ count: 4, unitType: unitType({ cost: 10, morale: 5 }) }],
+  units: [{ count: 8, unitType: unitType({ cost: 10, morale: 4 }) }],
 });
 
 /** In-memory owned-army port that returns the armies this test registered. */
